@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy.sh - Script de deploy automatizado
+# deploy.sh - Script de deploy automatizado para o site assecce.com.br
 # ✅ CORREÇÃO: Lê variáveis do .env em vez de usar valores hardcoded
 
 set -e
