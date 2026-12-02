@@ -4,6 +4,13 @@
 
 set -e
 
+FORCE_BUILD=false
+for arg in "$@"; do
+    if [ "$arg" = "--force" ]; then
+        FORCE_BUILD=true
+    fi
+done
+
 # ✅ CORREÇÃO: Carrega variáveis do .env
 set -a
 source /home/deploy/assecce/.env
@@ -22,8 +29,12 @@ docker exec assec-postgres-prod pg_dump -U ${DB_USER} ${DB_NAME} | gzip -9 > /ho
 find /home/deploy/backups -name "assec_*.sql.gz" -mtime +2 -delete
 
 # ============================================
-# ATUALIZAR CÓDIGO
+# ATUALIZAR CÓDIGO E DETECTAR SERVIÇOS ALTERADOS
 # ============================================
+BUILD_FRONTEND=false
+BUILD_BACKEND=false
+RELOAD_NGINX=false
+
 if [ -d .git ]; then
     echo "📥 Atualizando código do Git..."
     git fetch origin main
@@ -31,24 +42,65 @@ if [ -d .git ]; then
     git reset --hard origin/main
     AFTER=$(git rev-parse HEAD)
 
-    if [ "$BEFORE" = "$AFTER" ]; then
-        echo "⚠️ Nenhuma alteração no Git. Saindo..."
+    if [ "$BEFORE" = "$AFTER" ] && [ "$FORCE_BUILD" = "false" ]; then
+        echo "⚠️ Nenhuma alteração no Git. Saindo... (use --force para rebuildar mesmo assim)"
         exit 0
     fi
 
-    echo "✅ Código atualizado: ${BEFORE:0:7} → ${AFTER:0:7}"
+    if [ "$BEFORE" != "$AFTER" ]; then
+        echo "✅ Código atualizado: ${BEFORE:0:7} → ${AFTER:0:7}"
+    fi
+
+    if [ "$FORCE_BUILD" = "true" ]; then
+        echo "⚙️ Modo --force ativado: rebuildando frontend e backend."
+        BUILD_FRONTEND=true
+        BUILD_BACKEND=true
+        RELOAD_NGINX=true
+    else
+        CHANGED_FILES=$(git diff --name-only "$BEFORE" "$AFTER")
+        if echo "$CHANGED_FILES" | grep -qE '^(app/web/|docker-compose\.yml$)'; then
+            BUILD_FRONTEND=true
+        fi
+        if echo "$CHANGED_FILES" | grep -qE '^(backend/|docker-compose\.yml$)'; then
+            BUILD_BACKEND=true
+        fi
+        if echo "$CHANGED_FILES" | grep -qE '^nginx/'; then
+            RELOAD_NGINX=true
+        fi
+    fi
 else
     echo "ℹ️ Diretório não é um repositório Git. Pulando atualização via Git..."
+    BUILD_FRONTEND=true
+    BUILD_BACKEND=true
 fi
 
 # ============================================
-# BUILD E DEPLOY
+# BUILD E DEPLOY SEQUENCIAIS (1 POR VEZ)
 # ============================================
-echo "🐳 Fazendo build das imagens..."
-docker compose build --no-cache backend frontend
+if [ "$BUILD_FRONTEND" = "true" ]; then
+    echo "🐳 [1/2] Fazendo build do frontend..."
+    docker compose build --no-cache frontend
+    echo "🔄 Atualizando container do frontend..."
+    docker compose up -d --no-deps frontend
+else
+    echo "⏭️ Frontend sem alterações — build pulado."
+fi
 
-echo "🔄 Reiniciando serviços..."
-docker compose down
+if [ "$BUILD_BACKEND" = "true" ]; then
+    echo "🐳 [2/2] Fazendo build do backend..."
+    docker compose build --no-cache backend
+    echo "🔄 Atualizando container do backend..."
+    docker compose up -d --no-deps backend
+else
+    echo "⏭️ Backend sem alterações — build pulado."
+fi
+
+if [ "$RELOAD_NGINX" = "true" ]; then
+    echo "🔄 Recriando Nginx devido a alterações em nginx/..."
+    docker compose up -d --no-deps --force-recreate nginx
+fi
+
+echo "🚀 Garantindo todos os serviços ativos..."
 docker compose up -d
 
 # ============================================
@@ -78,8 +130,9 @@ fi
 # ============================================
 # LIMPEZA
 # ============================================
-echo "🧹 Limpando imagens antigas..."
+echo "🧹 Limpando imagens e cache de build excedentes..."
 docker image prune -f
+docker builder prune -f --keep-storage 1GB
 
 echo "✅ Deploy concluído com sucesso!"
 echo "🌐 https://assecce.com.br"
