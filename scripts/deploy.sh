@@ -128,11 +128,18 @@ if [ "$HTTP_CODE" != "200" ]; then
 fi
 
 # ============================================
-# LIMPEZA
+# LIMPEZA (sem tocar em volumes de dados)
 # ============================================
-echo "🧹 Limpando imagens e cache de build excedentes..."
+echo "🧹 Limpando containers parados, imagens antigas e cache de build..."
+docker container prune -f
 docker image prune -f
-docker builder prune -f --keep-storage 1GB
+docker image prune -af --filter "until=24h"
+docker builder prune -af
+docker network prune -f
+
+echo "📊 Uso de disco após limpeza:"
+df -h /
+docker system df
 
 echo "✅ Deploy concluído com sucesso!"
 echo "🌐 https://assecce.com.br"
