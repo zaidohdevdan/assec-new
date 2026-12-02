@@ -7,6 +7,12 @@ import { Card } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
+import gsap from "gsap";
+import { Flip } from "gsap/Flip";
+import { useGSAP } from "@gsap/react";
+import { useSwipeToDismiss } from "@/hooks/useSwipeToDismiss";
+
+gsap.registerPlugin(Flip, useGSAP);
 
 export interface BenefitItem {
   id: string;
@@ -55,6 +61,22 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
   const [loading, setLoading] = React.useState(initialBenefits.length === 0);
   const [selectedBenefit, setSelectedBenefit] = React.useState<BenefitItem | null>(null);
   const modalRef = React.useRef<HTMLDivElement>(null);
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const flipStateRef = React.useRef<Flip.FlipState | null>(null);
+
+  const handleCloseModal = React.useCallback(() => {
+    setSelectedBenefit(null);
+  }, []);
+
+  const { sheetRef, backdropRef, handlers: swipeHandlers } = useSwipeToDismiss({
+    onClose: handleCloseModal,
+    enabled: !!selectedBenefit,
+  });
+
+  const setSheetRefs = React.useCallback((node: HTMLDivElement | null) => {
+    modalRef.current = node;
+    sheetRef.current = node;
+  }, [sheetRef]);
 
   React.useEffect(() => {
     if (initialBenefits.length > 0) return;
@@ -124,6 +146,64 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
     ? benefits
     : benefits.filter((b) => b.tag.toLowerCase() === activeCategory.toLowerCase());
 
+  const handleSelectCategory = (category: string) => {
+    if (category === activeCategory) return;
+    if (
+      gridRef.current &&
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      const cards = gridRef.current.querySelectorAll("[data-benefit-card]");
+      if (cards.length > 0) {
+        flipStateRef.current = Flip.getState(cards);
+      }
+    }
+    setActiveCategory(category);
+  };
+
+  useGSAP(
+    () => {
+      if (!flipStateRef.current || !gridRef.current) return;
+      const state = flipStateRef.current;
+      flipStateRef.current = null;
+      const targets = gridRef.current.querySelectorAll("[data-benefit-card]");
+
+      Flip.from(state, {
+        targets,
+        duration: 0.4,
+        ease: "power2.out",
+        absoluteOnLeave: true,
+        scale: false,
+        stagger: 0.025,
+        onEnter: (elements) =>
+          gsap.fromTo(
+            elements,
+            { opacity: 0, y: 10 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.3,
+              ease: "power2.out",
+              overwrite: true,
+              clearProps: "transform,opacity",
+            }
+          ),
+        onLeave: (elements) =>
+          gsap.to(elements, {
+            opacity: 0,
+            scale: 0.96,
+            duration: 0.2,
+            ease: "power2.in",
+            overwrite: true,
+          }),
+        onComplete: () => {
+          gsap.set(targets, { clearProps: "transform,opacity" });
+        },
+      });
+    },
+    { dependencies: [activeCategory, filteredBenefits.length], scope: gridRef }
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-none">
       <div className="text-center mb-12">
@@ -180,7 +260,7 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
           return (
             <button
               key={category}
-              onClick={() => setActiveCategory(category)}
+              onClick={() => handleSelectCategory(category)}
               className={`relative px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-150 active:scale-[0.97] ${
                 isActive
                   ? "text-white"
@@ -207,87 +287,94 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredBenefits.map((benefit) => {
+          <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative">
+            {benefits.map((benefit) => {
               const Icon = iconMap[benefit.icon || ""] || Shield;
               const hasImage = !!benefit.image;
+              const matches =
+                activeCategory === "Todos" ||
+                benefit.tag.toLowerCase() === activeCategory.toLowerCase();
               return (
-                <Card
+                <div
                   key={benefit.id}
-                  className="flex flex-col justify-between h-full relative overflow-hidden group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg p-0 border-l-4 border-l-accent-dark"
+                  data-benefit-card
+                  data-flip-id={benefit.id}
+                  className={matches ? "h-full" : "hidden"}
                 >
-                  <div className="flex flex-col h-full justify-between">
-                    <div>
-                      {benefit.image && (
-                        <div className="w-full h-48 overflow-hidden relative rounded-t-lg">
-                          <Image
-                            src={benefit.image}
-                            alt={benefit.title}
-                            fill
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                            className="object-cover group-hover:scale-105 transition-transform duration-500 rounded-t-lg"
-                          />
-                        </div>
-                      )}
-                      
-                      {benefit.tag && (
-                        <span className={`absolute top-4 right-4 z-10 text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded shadow-md border ${
-                          hasImage
-                            ? "bg-primary text-white border-white/10"
-                            : "bg-accent/90 text-primary border-transparent"
-                        }`}>
-                          {benefit.tag}
-                        </span>
-                      )}
-                      
-                      <div className="p-6">
-                        {!hasImage && (
-                          <div className="p-3 bg-primary text-accent rounded-lg w-fit mb-4">
-                            <Icon className="h-6 w-6" />
+                  <Card className="flex flex-col justify-between h-full relative overflow-hidden group transition-[box-shadow,border-color,transform] duration-200 ease-out-strong [@media(hover:hover)]:hover:-translate-y-1 hover:shadow-lg p-0 border-l-4 border-l-accent-dark">
+                    <div className="flex flex-col h-full justify-between">
+                      <div>
+                        {benefit.image && (
+                          <div className="w-full h-48 overflow-hidden relative rounded-t-lg">
+                            <Image
+                              src={benefit.image}
+                              alt={benefit.title}
+                              fill
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                              className="object-cover [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong rounded-t-lg"
+                            />
                           </div>
                         )}
                         
-                        <h3 className="font-serif font-bold text-lg text-primary mb-2">
-                          {benefit.title}
-                        </h3>
-                        <p className="text-text-secondary text-sm leading-relaxed">
-                          {benefit.description}
-                        </p>
-                        
-                        {benefit.location && (
-                          <p className="text-xs text-text-muted mt-2 font-semibold">
-                            Localização: {benefit.location}
-                          </p>
+                        {benefit.tag && (
+                          <span className={`absolute top-4 right-4 z-10 text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded shadow-md border ${
+                            hasImage
+                              ? "bg-primary text-white border-white/10"
+                              : "bg-accent/90 text-primary border-transparent"
+                          }`}>
+                            {benefit.tag}
+                          </span>
                         )}
+                        
+                        <div className="p-6">
+                          {!hasImage && (
+                            <div className="p-3 bg-primary text-accent rounded-lg w-fit mb-4">
+                              <Icon className="h-6 w-6" />
+                            </div>
+                          )}
+                          
+                          <h3 className="font-serif font-bold text-lg text-primary mb-2">
+                            {benefit.title}
+                          </h3>
+                          <p className="text-text-secondary text-sm leading-relaxed">
+                            {benefit.description}
+                          </p>
+                          
+                          {benefit.location && (
+                            <p className="text-xs text-text-muted mt-2 font-semibold">
+                              Localização: {benefit.location}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="px-6 pb-6">
-                      <div className="pt-4 flex justify-between items-center border-t border-border">
-                        <span className="text-xs text-text-muted font-sans font-medium">
-                          Categoria: {benefit.tag}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedBenefit(benefit)}
-                          className="text-xs font-bold text-primary hover:text-accent-dark transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded px-1"
-                        >
-                          <span>Saber mais</span>
-                          <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                          </svg>
-                        </button>
+                      <div className="px-6 pb-6">
+                        <div className="pt-4 flex justify-between items-center border-t border-border">
+                          <span className="text-xs text-text-muted font-sans font-medium">
+                            Categoria: {benefit.tag}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBenefit(benefit)}
+                            className="text-xs font-bold text-primary hover:text-accent-dark transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded px-1"
+                          >
+                            <span>Saber mais</span>
+                            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Card>
+                  </Card>
+                </div>
               );
             })}
           </div>
 
           {filteredBenefits.length === 0 && (
             benefits.length === 0 ? (
-              <Card className="max-w-2xl mx-auto p-8 text-center bg-white border border-gray-100 shadow-sm rounded-xl">
+              <Card className="max-w-2xl mx-auto p-8 text-center bg-white border border-gray-100 shadow-sm rounded-xl transition-opacity duration-200 animate-fade-in">
                 <div className="p-4 bg-accent/10 text-accent-dark rounded-full w-fit mx-auto mb-4 animate-none">
                   <Landmark className="h-8 w-8 text-primary" />
                 </div>
@@ -299,7 +386,7 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
                 </p>
               </Card>
             ) : (
-              <div className="text-center py-12 text-text-secondary">
+              <div className="text-center py-12 text-text-secondary transition-opacity duration-200 animate-fade-in">
                 Nenhum benefício encontrado para esta categoria.
               </div>
             )
@@ -310,17 +397,23 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
       {/* Modal Dialog */}
       {selectedBenefit && (
         <div 
+          ref={backdropRef}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
           onClick={() => setSelectedBenefit(null)}
         >
           <div 
-            ref={modalRef}
+            ref={setSheetRefs}
+            {...swipeHandlers}
             className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto relative border border-border animate-in fade-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
           >
+            {/* Alça visual arrastável no mobile */}
+            <div className="sm:hidden flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-slate-300" />
+            </div>
             {selectedBenefit.image && (
               <div className="w-full h-56 overflow-hidden relative">
                 <Image 

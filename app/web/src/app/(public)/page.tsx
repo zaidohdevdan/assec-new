@@ -9,6 +9,11 @@ import { NewsCarousel } from "@/components/home/NewsCarousel";
 import { VideoShortsSection } from "@/components/home/VideoShortsSection";
 import { HeroJuridicoVideoWrapper } from "@/components/home/HeroJuridicoVideoWrapper";
 import { PlantaoJuridicoBadge } from "@/components/home/PlantaoJuridicoBadge";
+import { HeroMetricsAnimated } from "@/components/home/HeroMetricsAnimated";
+import { MembershipStepsTimeline } from "@/components/home/MembershipStepsTimeline";
+import { SplitHeading } from "@/components/ui/SplitHeading";
+import { BatchRevealGrid } from "@/components/ui/BatchRevealGrid";
+import { HomeSmoothAnchorHandler } from "@/components/home/HomeSmoothAnchorHandler";
 import { createMetadata } from "@/lib/seo";
 import { getServerApiBase } from "@/lib/api";
 
@@ -38,6 +43,7 @@ export default async function HomePage() {
   const recentNotices = await getRecentNotices();
   return (
     <div className="flex flex-col w-full animate-none">
+      <HomeSmoothAnchorHandler />
       {/* Hero Section - Estrutura Humanizada, Tipografia Impecável e Tema ASSEC */}
       <section className="relative bg-[#071A2D] text-white py-16 sm:py-20 lg:py-24 border-b border-[#0a2439] overflow-hidden">
         {/* Camadas sutis de profundidade e iluminação institucional */}
@@ -55,9 +61,15 @@ export default async function HomePage() {
                 <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider font-sans">Associação dos Servidores da Segurança do Ceará</span>
               </div>
 
-              <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl leading-tight text-white mb-6 tracking-[-0.02em]">
-                Quem protege o Ceará também merece ser <span className="text-[#D4AF37] relative inline-block font-extrabold">cuidado e defendido</span>
-              </h1>
+              <SplitHeading
+                as="h1"
+                className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl leading-tight text-white mb-6 tracking-[-0.02em]"
+              >
+                Quem protege o Ceará também merece ser{" "}
+                <span className="text-[#D4AF37] relative inline-block font-extrabold">
+                  cuidado e defendido
+                </span>
+              </SplitHeading>
 
               <p className="text-gray-300 text-base sm:text-lg mb-8 leading-relaxed max-w-[65ch] font-sans">
                 União, suporte jurídico de prontidão, saúde e assistência real para policiais militares, civis, penais, bombeiros e peritos forenses.
@@ -81,21 +93,8 @@ export default async function HomePage() {
                 <span>Pré-cadastro online em 1 minuto • Ativos, Reserva, Reformados e Pensionistas</span>
               </p>
 
-              {/* Indicadores de credibilidade humana com tipografia refinada */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/15 w-full">
-                <div className="flex flex-col">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight tabular-nums">24h</span>
-                  <span className="text-xs text-gray-300 font-medium mt-0.5">Plantão Jurídico</span>
-                </div>
-                <div className="flex flex-col border-l border-white/15 pl-4">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-white font-sans tracking-tight tabular-nums">100%</span>
-                  <span className="text-xs text-gray-300 font-medium mt-0.5">Foco no Servidor</span>
-                </div>
-                <div className="flex flex-col border-l border-white/15 pl-4">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight tabular-nums">Ceará</span>
-                  <span className="text-xs text-gray-300 font-medium mt-0.5">Capital e Interior</span>
-                </div>
-              </div>
+              {/* Indicadores de credibilidade humana com contagem animada */}
+              <HeroMetricsAnimated />
             </div>
 
             {/* Coluna da Direita: Grid unificado — 4 cards + vídeo row-span-2 */}
@@ -358,9 +357,9 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <BatchRevealGrid className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Destaque Jurídico Estruturado (5 Colunas) */}
-            <div id="assessoria-juridica" className="lg:col-span-5 flex scroll-mt-24">
+            <div id="assessoria-juridica" data-batch-item className="lg:col-span-5 flex scroll-mt-24">
               <Card accentHover className="p-6 sm:p-8 flex flex-col justify-between h-full w-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong shadow-sm hover:shadow-md">
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-5">
@@ -444,6 +443,7 @@ export default async function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full">
 
                 {/* Lazer & Turismo */}
+                <div data-batch-item className="h-full">
                 <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
@@ -461,8 +461,10 @@ export default async function HomePage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
+                </div>
 
                 {/* Saúde & Bem-Estar */}
+                <div data-batch-item className="h-full">
                 <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
@@ -480,8 +482,10 @@ export default async function HomePage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
+                </div>
 
                 {/* Educação & Parcerias */}
+                <div data-batch-item className="h-full">
                 <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
@@ -499,8 +503,10 @@ export default async function HomePage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
+                </div>
 
                 {/* Apoio Psicológico */}
+                <div data-batch-item className="h-full">
                 <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
@@ -518,9 +524,11 @@ export default async function HomePage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
+                </div>
 
                 {/* Assistência & Proteção Social */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong sm:col-span-2">
+                <div data-batch-item className="h-full sm:col-span-2">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <HeartHandshake className="h-5 w-5" />
@@ -537,10 +545,11 @@ export default async function HomePage() {
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
+                </div>
 
               </div>
             </div>
-          </div>
+          </BatchRevealGrid>
 
           {/* CTA de Transição para Catálogo Completo ou Filiação */}
           <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -574,58 +583,20 @@ export default async function HomePage() {
                 <span className="text-accent-dark uppercase tracking-widest text-xs font-bold font-sans">
                   Filiação Online Simplificada
                 </span>
-                <h2 className="font-serif font-bold text-3xl sm:text-4xl text-primary mt-2 mb-4 leading-tight">
+                <SplitHeading
+                  as="h2"
+                  scrollTrigger
+                  className="font-serif font-bold text-3xl sm:text-4xl text-primary mt-2 mb-4 leading-tight [text-wrap:balance]"
+                >
                   Associe-se em 3 Passos Simples
-                </h2>
+                </SplitHeading>
                 <p className="text-text-secondary text-sm sm:text-base leading-relaxed">
                   Garanta o respaldo jurídico e todos os convênios da ASSEC para você e sua família sem precisar sair de casa.
                 </p>
               </div>
 
-              {/* Passo a Passo */}
-              <div className="space-y-5">
-                <div className="flex items-start gap-4">
-                  <div className="h-9 w-9 rounded-full bg-primary text-accent font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                    1
-                  </div>
-                  <div>
-                    <h3 className="font-sans font-bold text-base text-primary">
-                      Envie seu Pré-Cadastro Online
-                    </h3>
-                    <p className="text-xs sm:text-sm text-text-secondary mt-1 leading-relaxed">
-                      Preencha seus dados básicos e órgão de lotação no formulário ao lado em menos de 1 minuto.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="h-9 w-9 rounded-full bg-primary text-accent font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                    2
-                  </div>
-                  <div>
-                    <h3 className="font-sans font-bold text-base text-primary">
-                      Validação Rápida pelo WhatsApp
-                    </h3>
-                    <p className="text-xs sm:text-sm text-text-secondary mt-1 leading-relaxed">
-                      Nossa equipe de atendimento entra em contato para confirmar sua documentação funcional e tirar dúvidas.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="h-9 w-9 rounded-full bg-primary text-accent font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-                    3
-                  </div>
-                  <div>
-                    <h3 className="font-sans font-bold text-base text-primary">
-                      Proteção e Carteira Digital Ativas
-                    </h3>
-                    <p className="text-xs sm:text-sm text-text-secondary mt-1 leading-relaxed">
-                      Você recebe acesso ao Portal do Associado, Carteira Funcional com QR Code, Plantão Jurídico 24h e rede de descontos.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              {/* Passo a Passo com linha de progresso no scroll */}
+              <MembershipStepsTimeline />
 
               {/* Selos de Confiança e Opção de Ficha PDF */}
               <div className="p-5 rounded-xl bg-slate-50 border border-border space-y-3">

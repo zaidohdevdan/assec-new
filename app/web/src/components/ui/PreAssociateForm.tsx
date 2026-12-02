@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { ShieldCheck, AlertCircle, CheckCircle2, Send } from "lucide-react";
 import { toast } from "sonner";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP);
 
 // Phone validation schema matching standard format (XX) XXXXX-XXXX or (XX) XXXX-XXXX
 const phoneRegex = /^\(\d{2}\)\s\d{4,5}-\d{4}$/;
@@ -51,6 +55,21 @@ export function PreAssociateForm() {
   const [success, setSuccess] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const successCardRef = React.useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (!success || !successCardRef.current || typeof window === "undefined") return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      gsap.fromTo(
+        successCardRef.current,
+        { opacity: 0, scale: 0.96 },
+        { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out", clearProps: "transform,opacity" }
+      );
+    },
+    { dependencies: [success], scope: successCardRef }
+  );
 
   const {
     register,
@@ -130,7 +149,10 @@ Base legal: Art. 7º, I e V da Lei 13.709/2018 (LGPD)`;
 
   if (success) {
     return (
-      <div className="bg-white border border-emerald-100 rounded-xl p-8 text-center max-w-2xl mx-auto shadow-md animate-none">
+      <div
+        ref={successCardRef}
+        className="bg-white border border-emerald-100 rounded-xl p-8 text-center max-w-2xl mx-auto shadow-md"
+      >
         <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full w-fit mx-auto mb-6">
           <CheckCircle2 className="h-10 w-10" />
         </div>
@@ -272,8 +294,14 @@ Base legal: Art. 7º, I e V da Lei 13.709/2018 (LGPD)`;
             variant="accent"
             className="w-full sm:w-auto h-auto py-3 px-8 font-bold text-xs uppercase tracking-widest shadow hover:shadow-md border-none flex items-center justify-center gap-2"
           >
-            <Send className="h-4 w-4" />
-            <span>Enviar Pré-Cadastro</span>
+            <span
+              className={`inline-flex items-center gap-2 transition-[opacity,filter] duration-150 ${
+                loading ? "opacity-80 blur-[1px]" : "opacity-100 blur-0"
+              }`}
+            >
+              <Send className="h-4 w-4" />
+              <span>{loading ? "Enviando..." : "Enviar Pré-Cadastro"}</span>
+            </span>
           </Button>
         </div>
       </form>

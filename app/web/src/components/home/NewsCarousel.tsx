@@ -7,13 +7,13 @@ import { NewsImage } from "@/components/ui/NewsImage";
 import { apiFetch } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { ChevronLeft, ChevronRight, Calendar, ArrowRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import gsap from "gsap";
+import { Draggable } from "gsap/Draggable";
+import { InertiaPlugin } from "gsap/InertiaPlugin";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+import { useGSAP } from "@gsap/react";
 
-const mobileSlideVariants = {
-  enter: (dir: number) => ({ x: dir * 40, opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (dir: number) => ({ x: -dir * 40, opacity: 0 }),
-};
+gsap.registerPlugin(Draggable, InertiaPlugin, ScrollToPlugin, useGSAP);
 
 export interface Article {
   id: string;
@@ -88,7 +88,9 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
   });
   const [loading, setLoading] = React.useState(() => !initialArticles || initialArticles.length === 0);
   const [currentIndex, setCurrentIndex] = React.useState(0);
-  const [direction, setDirection] = React.useState(1);
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const wasDraggedRef = React.useRef(false);
 
   React.useEffect(() => {
     if (initialArticles && initialArticles.length > 0) return;
@@ -118,16 +120,69 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
     };
   }, [initialArticles]);
 
+  useGSAP(
+    () => {
+      const track = trackRef.current;
+      if (!track || articles.length <= 1 || typeof window === "undefined") return;
+
+      Draggable.create(track, {
+        type: "scrollLeft",
+        inertia: true,
+        edgeResistance: 0.65,
+        dragClickables: true,
+        onDragStart: () => {
+          wasDraggedRef.current = true;
+        },
+        onDragEnd: () => {
+          window.setTimeout(() => {
+            wasDraggedRef.current = false;
+          }, 120);
+        },
+      });
+    },
+    { scope: sectionRef, dependencies: [articles.length] }
+  );
+
+  const getStepWidth = () => {
+    const track = trackRef.current;
+    const firstSlide = track?.querySelector("[data-news-slide]");
+    if (!firstSlide) return 360;
+    return firstSlide.getBoundingClientRect().width + 24;
+  };
+
+  const scrollToSlide = (index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const clamped = Math.max(0, Math.min(articles.length - 1, index));
+    setCurrentIndex(clamped);
+    const targetX = clamped * getStepWidth();
+    gsap.to(track, {
+      scrollTo: { x: targetX },
+      duration: 0.45,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  };
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const step = getStepWidth();
+    if (step <= 0) return;
+    const idx = Math.round(track.scrollLeft / step);
+    setCurrentIndex(Math.min(Math.max(0, idx), articles.length - 1));
+  };
+
   const nextSlide = () => {
     if (articles.length <= 1) return;
-    setDirection(1);
-    setCurrentIndex((prev) => (prev + 1) % articles.length);
+    const nextIdx = currentIndex + 1 >= articles.length ? 0 : currentIndex + 1;
+    scrollToSlide(nextIdx);
   };
 
   const prevSlide = () => {
     if (articles.length <= 1) return;
-    setDirection(-1);
-    setCurrentIndex((prev) => (prev - 1 + articles.length) % articles.length);
+    const prevIdx = currentIndex - 1 < 0 ? articles.length - 1 : currentIndex - 1;
+    scrollToSlide(prevIdx);
   };
 
   if (loading) {
@@ -139,9 +194,9 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
     );
   }
 
-  // Slice news items for rendering (show current, prev, next in desktop grid or slide them)
+  // Faixa arrastável unificada (3 visíveis no desktop, 1 no mobile) com Draggable + Inertia
   return (
-    <section className="py-16 sm:py-24 bg-bg-page border-b border-border font-sans overflow-hidden">
+    <section ref={sectionRef} className="py-16 sm:py-24 bg-bg-page border-b border-border font-sans overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
@@ -177,35 +232,31 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
           )}
         </div>
 
-        {/* Carousel Viewport */}
+        {/* Carousel Viewport (Draggable + Inertia) */}
         <div className="relative">
-          {/* Desktop/Tablet Layout: 3 Cards or Slider */}
-          <div className="hidden md:grid grid-cols-3 gap-6">
-            {/* Show 3 items starting from currentIndex */}
-            {Array.from({ length: Math.min(3, articles.length) }).map((_, idx) => {
-              const itemIdx = (currentIndex + idx) % articles.length;
-              const article = articles[itemIdx];
-              return (
-                <ArticleCard key={article.id} article={article} />
-              );
-            })}
-          </div>
-
-          {/* Mobile Layout: 1 Card with directional spring */}
-          <div className="md:hidden relative overflow-hidden">
-            <AnimatePresence mode="popLayout" custom={direction}>
-              <motion.div
-                key={currentIndex}
-                custom={direction}
-                variants={mobileSlideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ type: "spring", duration: 0.4, bounce: 0 }}
-              >
-                <ArticleCard article={articles[currentIndex]} />
-              </motion.div>
-            </AnimatePresence>
+          <div
+            ref={trackRef}
+            onScroll={handleTrackScroll}
+            onClickCapture={(e) => {
+              if (wasDraggedRef.current) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+            className="overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory cursor-grab active:cursor-grabbing"
+            style={{ scrollbarWidth: "none" }}
+          >
+            <div className="flex flex-nowrap gap-6 w-full">
+              {articles.map((article) => (
+                <div
+                  key={article.id}
+                  data-news-slide
+                  className="flex-shrink-0 w-[86vw] sm:w-[340px] md:w-[calc((100%-48px)/3)] snap-start"
+                >
+                  <ArticleCard article={article} />
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Pagination dots for Mobile */}
@@ -214,10 +265,7 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
               {articles.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => {
-                    setDirection(idx >= currentIndex ? 1 : -1);
-                    setCurrentIndex(idx);
-                  }}
+                  onClick={() => scrollToSlide(idx)}
                   className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ease-out-strong ${
                     currentIndex === idx ? "w-6 bg-accent-dark" : "w-2.5 bg-slate-300"
                   }`}

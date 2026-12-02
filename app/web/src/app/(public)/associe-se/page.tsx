@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ShieldCheck, Download, FileText } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { toast } from "sonner";
+import { CarteiraFuncional3DLazy } from "@/components/three/CarteiraFuncional3DLazy";
 
 const associeSchema = z.object({
   nome: z.string().min(3, "O nome deve conter pelo menos 3 caracteres"),
@@ -74,13 +76,20 @@ export default function AssociePage() {
 
       if (res.ok) {
         setSuccess(true);
+        toast.success("Proposta de filiação enviada!", {
+          description: "Nossa equipe analisará seus dados e entrará em contato em breve.",
+        });
       } else {
-        const errData = await res.json();
-        setSubmitError(errData?.message || "Ocorreu um erro ao enviar sua proposta. Tente novamente mais tarde.");
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData?.message || "Ocorreu um erro ao enviar sua proposta. Tente novamente mais tarde.";
+        setSubmitError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Failed to submit membership proposal:", err);
-      setSubmitError("Erro de conexão. Verifique se o servidor do backend está ativo e tente novamente.");
+      const msg = "Erro de conexão. Verifique se o servidor do backend está ativo e tente novamente.";
+      setSubmitError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -96,6 +105,19 @@ export default function AssociePage() {
         <p className="text-text-secondary mt-3 text-sm sm:text-base">
           Preencha a ficha cadastral abaixo. Após o envio, nossa equipe analisará os dados e entrará em contato para concluir a filiação.
         </p>
+      </div>
+
+      {/* Interactive 3D Digital ID Card Showcase */}
+      <div className="mb-8 space-y-3">
+        <div className="text-center sm:text-left">
+          <h2 className="font-serif font-bold text-lg sm:text-xl text-primary">
+            Sua Carteira Funcional Digital
+          </h2>
+          <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
+            Ao se filiar, você recebe acesso imediato à sua carteira com validação por QR Code. Arraste para girar frente e verso.
+          </p>
+        </div>
+        <CarteiraFuncional3DLazy />
       </div>
 
       {/* PDF Downloads Section */}

@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { NewsImage } from "@/components/ui/NewsImage";
 import { Card } from "@/components/ui/card";
+import { BatchRevealGrid } from "@/components/ui/BatchRevealGrid";
 import {
   Calendar,
   Tag,
@@ -220,13 +221,16 @@ export function NoticiasClient({ initialArticles }: { initialArticles: Article[]
       )}
 
       {/* Regular grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
+      <BatchRevealGrid
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"
+        triggerKey={activeCategory}
+      >
         {regularArticles.map((art) => {
           const style = getCatStyle(art.type);
           return (
+            <div key={art.id} data-batch-item className="h-full">
             <Card
-              key={art.id}
-              className={`flex flex-col border-l-4 ${style.border} border border-slate-200 hover:border-slate-300 transition-colors duration-200 bg-white overflow-hidden group`}
+              className={`flex flex-col h-full border-l-4 ${style.border} border border-slate-200 hover:border-slate-300 transition-colors duration-200 bg-white overflow-hidden group`}
             >
               <Link
                 href={`/noticias/${art.id}`}
@@ -309,9 +313,10 @@ export function NoticiasClient({ initialArticles }: { initialArticles: Article[]
                 </div>
               </div>
             </Card>
+            </div>
           );
         })}
-      </div>
+      </BatchRevealGrid>
 
       {/* Empty state */}
       {articles.length === 0 ? (

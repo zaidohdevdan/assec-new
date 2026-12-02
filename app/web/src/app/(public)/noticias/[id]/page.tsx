@@ -11,6 +11,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ShareButton } from "@/components/ui/ShareButton";
+import { ReadingProgressBar } from "@/components/ui/ReadingProgressBar";
+import { SplitHeading } from "@/components/ui/SplitHeading";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { getServerApiBase } from "@/lib/api";
 
@@ -217,7 +219,11 @@ export default async function NoticiaDetailPage({
 
   // ── Render Page ────────────────────────────────────────────────────────────
   return (
-    <article className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 font-sans animate-none">
+    <article
+      id="article-reading-root"
+      className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 font-sans animate-none"
+    >
+      <ReadingProgressBar targetSelector="#article-reading-root" />
       {/* JSON-LD */}
       <script
         type="application/ld+json"
@@ -304,9 +310,12 @@ export default async function NoticiaDetailPage({
       </div>
 
       {/* Title */}
-      <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl text-primary leading-tight mb-6 break-words">
+      <SplitHeading
+        as="h1"
+        className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl text-primary leading-tight mb-6 break-words"
+      >
         {article.title}
-      </h1>
+      </SplitHeading>
 
       {/* Summary / Lead */}
       {article.summary && (

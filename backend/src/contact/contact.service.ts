@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class ContactService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private mailService: MailService,
+  ) {}
 
   async createMessage(data: {
     name: string;
@@ -11,9 +15,13 @@ export class ContactService {
     subject: string;
     message: string;
   }) {
-    return this.prisma.contactMessage.create({
+    const saved = await this.prisma.contactMessage.create({
       data,
     });
+
+    void this.mailService.sendContactNotification(data);
+
+    return saved;
   }
 
   async getMessages() {

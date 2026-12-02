@@ -1,5 +1,6 @@
 import * as React from "react";
-import Image from "next/image";
+import { EscudoAssec3DLazy } from "@/components/three/EscudoAssec3DLazy";
+import { OrganogramaMotionWrapper } from "@/components/sobre/OrganogramaMotionWrapper";
 import {
   Shield,
   BookOpen,
@@ -86,16 +87,9 @@ export default function SobrePage() {
             </div>
           </div>
 
-          {/* Right Column: Logo Box */}
-          <div className="lg:col-span-5 flex items-center justify-center p-8 bg-[#071A2D] border border-[#D4AF37]/30 rounded-2xl shadow-sm min-h-[320px] transition-[box-shadow] duration-200 hover:shadow-md">
-            <Image
-              src="/escudo-logo.webp"
-              alt="Logomarca oficial da ASSEC"
-              width={500}
-              height={279}
-              className="w-full max-w-[300px] h-auto object-contain transition-transform duration-300 ease-out-strong [@media(hover:hover)]:hover:scale-105"
-              priority
-            />
+          {/* Right Column: Interactive 3D Official ASSEC Shield */}
+          <div className="lg:col-span-5">
+            <EscudoAssec3DLazy />
           </div>
 
         </div>
@@ -209,8 +203,9 @@ export default function SobrePage() {
       </div>
 
       {/* Organograma Section */}
+      <OrganogramaMotionWrapper>
       <div className="border-t border-border pt-20">
-        <div className="text-center mb-16">
+        <div data-org-level className="text-center mb-16">
           <span className="text-accent-dark uppercase tracking-widest text-xs font-bold font-sans">Gestão 2026 - 2029</span>
           <h2 className="font-serif font-bold text-3xl text-primary mt-2">
             Organograma Institucional
@@ -221,7 +216,7 @@ export default function SobrePage() {
         </div>
 
         {/* Level 1: Assembleia Geral */}
-        <div className="flex flex-col items-center mb-8">
+        <div data-org-level className="flex flex-col items-center mb-8">
           <div className="bg-primary text-white border border-primary-light rounded-xl shadow-md px-10 py-6 text-center max-w-md w-full transition-[box-shadow,transform] duration-200 ease-out-strong [@media(hover:hover)]:hover:scale-[1.01] hover:shadow-lg relative group overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
             <Users className="h-6 w-6 text-accent mx-auto mb-2" />
@@ -229,11 +224,11 @@ export default function SobrePage() {
             <h3 className="font-serif font-bold text-xl mt-1">Assembleia Geral</h3>
             <p className="text-xs text-gray-300 mt-1">Composta por todos os associados em pleno gozo de seus direitos</p>
           </div>
-          <div className="w-0.5 h-8 bg-gradient-to-b from-primary to-border"></div>
+          <div data-org-line className="w-0.5 h-8 bg-gradient-to-b from-primary to-border"></div>
         </div>
 
         {/* Level 2: Conselho Fiscal & Assessoria Jurídica */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto mb-12">
+        <div data-org-level className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto mb-12">
           {/* Conselho Fiscal */}
           <div className="bg-white border border-border rounded-xl shadow-sm p-6 transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent/40">
             <div className="flex items-center gap-3 mb-4 border-b border-border pb-3">
@@ -287,17 +282,17 @@ export default function SobrePage() {
         </div>
 
         {/* Connecting Line to Diretoria Executiva */}
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-0.5 h-8 bg-border"></div>
+        <div data-org-level className="flex flex-col items-center mb-6">
+          <div data-org-line className="w-0.5 h-8 bg-border"></div>
           <div className="bg-primary text-white border border-primary-light rounded-full px-8 py-3 text-center text-xs font-bold uppercase tracking-widest shadow-sm flex items-center gap-2">
             <UserCheck className="h-4 w-4 text-accent" />
             Diretoria Executiva
           </div>
-          <div className="w-0.5 h-6 bg-border"></div>
+          <div data-org-line className="w-0.5 h-6 bg-border"></div>
         </div>
 
         {/* Level 4: Presidente & Vice-Presidente */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-8">
+        <div data-org-level className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-8">
           <Card className="border-l-4 border-l-accent-dark p-6 shadow-sm hover:shadow-md transition-shadow duration-300 bg-white">
             <div className="flex justify-between items-start mb-2">
               <span className="text-[10px] uppercase font-bold tracking-wider text-accent-dark">Diretora Presidente</span>
@@ -322,7 +317,7 @@ export default function SobrePage() {
         </div>
 
         {/* Level 5: Secretário-Geral & Tesoureiro */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-12">
+        <div data-org-level className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-12">
           <Card className="border-l-4 border-l-slate-400 p-5 shadow-sm hover:shadow-md transition-shadow duration-300 bg-white">
             <div className="flex justify-between items-start mb-1">
               <span className="text-[10px] uppercase font-bold tracking-wider text-text-secondary">Diretor Secretário Geral</span>
@@ -352,7 +347,7 @@ export default function SobrePage() {
           <span className="text-xs font-bold uppercase tracking-widest text-text-secondary block">Diretorias Setoriais Executivas</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto mb-16">
+        <div data-org-level className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto mb-16">
           <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Administrativo</span>
@@ -410,7 +405,7 @@ export default function SobrePage() {
         </div>
 
         {/* Level 7: Membros Suplentes */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 max-w-4xl mx-auto shadow-sm mb-16">
+        <div data-org-level className="bg-slate-50 border border-slate-200 rounded-xl p-8 max-w-4xl mx-auto shadow-sm mb-16">
           <div className="flex items-center gap-2 mb-6 border-b border-slate-200 pb-3 justify-center">
             <Users2 className="h-5 w-5 text-accent-dark" />
             <h4 className="font-serif font-bold text-base text-primary uppercase tracking-wider">Membros Suplentes de Gestão</h4>
@@ -473,7 +468,7 @@ export default function SobrePage() {
         </div>
 
         {/* Documentos Oficiais - Estatuto Social */}
-        <div className="mt-16 bg-slate-900 text-white rounded-xl border border-slate-800 p-6 sm:p-8 shadow-lg max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
+        <div data-org-level className="mt-16 bg-slate-900 text-white rounded-xl border border-slate-800 p-6 sm:p-8 shadow-lg max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
           <div className="flex gap-4 items-start text-left">
             <div className="p-3 bg-white/10 text-accent rounded-lg shrink-0">
               <FileText className="h-6 w-6 text-accent" />
@@ -499,6 +494,7 @@ export default function SobrePage() {
         </div>
 
       </div>
+      </OrganogramaMotionWrapper>
     </div>
   );
 }

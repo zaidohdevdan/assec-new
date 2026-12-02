@@ -6,6 +6,14 @@ import { apiFetch } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
+import gsap from "gsap";
+import { Draggable } from "gsap/Draggable";
+import { InertiaPlugin } from "gsap/InertiaPlugin";
+import { ScrollToPlugin } from "gsap/ScrollToPlugin";
+import { useGSAP } from "@gsap/react";
+import { useSwipeToDismiss } from "@/hooks/useSwipeToDismiss";
+
+gsap.registerPlugin(Draggable, InertiaPlugin, ScrollToPlugin, useGSAP);
 
 import Image from "next/image";
 
@@ -42,8 +50,42 @@ export function VideoShortsSection() {
     }
   }, [modalVideo]);
   
-  // Ref for horizontal scroll container
+  // Ref for section scope, horizontal scroll container and drag suppression
+  const sectionRef = React.useRef<HTMLElement>(null);
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const wasDraggedRef = React.useRef(false);
+
+  const handleCloseModal = React.useCallback(() => {
+    setModalVideo(null);
+  }, []);
+
+  const { sheetRef, backdropRef, handlers: swipeHandlers } = useSwipeToDismiss({
+    onClose: handleCloseModal,
+    enabled: !!modalVideo,
+  });
+
+  useGSAP(
+    () => {
+      const container = scrollContainerRef.current;
+      if (!container || videos.length <= 1 || typeof window === "undefined") return;
+
+      Draggable.create(container, {
+        type: "scrollLeft",
+        inertia: true,
+        edgeResistance: 0.65,
+        dragClickables: true,
+        onDragStart: () => {
+          wasDraggedRef.current = true;
+        },
+        onDragEnd: () => {
+          window.setTimeout(() => {
+            wasDraggedRef.current = false;
+          }, 120);
+        },
+      });
+    },
+    { scope: sectionRef, dependencies: [videos.length] }
+  );
 
   React.useEffect(() => {
     async function loadVideos() {
@@ -110,13 +152,15 @@ export function VideoShortsSection() {
       const cardWidth = isMobile ? Math.min(clientWidth * 0.76, 290) : 280;
       const gap = isMobile ? 16 : 24;
       const step = cardWidth + gap;
-      const scrollTo = direction === "left" 
-        ? scrollLeft - step 
+      const scrollTo = direction === "left"
+        ? Math.max(0, scrollLeft - step)
         : scrollLeft + step;
-      
-      scrollContainerRef.current.scrollTo({
-        left: scrollTo,
-        behavior: "smooth"
+
+      gsap.to(scrollContainerRef.current, {
+        scrollTo: { x: scrollTo },
+        duration: 0.45,
+        ease: "power3.out",
+        overwrite: "auto",
       });
     }
   };
@@ -127,9 +171,11 @@ export function VideoShortsSection() {
       const isMobile = clientWidth <= 640;
       const cardWidth = isMobile ? Math.min(clientWidth * 0.76, 290) : 280;
       const gap = isMobile ? 16 : 24;
-      scrollContainerRef.current.scrollTo({
-        left: index * (cardWidth + gap),
-        behavior: "smooth"
+      gsap.to(scrollContainerRef.current, {
+        scrollTo: { x: index * (cardWidth + gap) },
+        duration: 0.45,
+        ease: "power3.out",
+        overwrite: "auto",
       });
     }
   };
@@ -149,7 +195,7 @@ export function VideoShortsSection() {
   }
 
   return (
-    <section className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-border overflow-hidden">
+    <section ref={sectionRef} className="py-16 sm:py-24 bg-[#F8FAFC] border-b border-border overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         
         {/* Section Header */}
@@ -196,74 +242,79 @@ export function VideoShortsSection() {
           {/* Right edge shadow indicator */}
           <div className="absolute right-0 top-0 bottom-6 w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent z-20 pointer-events-none md:hidden" />
 
-          {/* Videos Shelf (Horizontal Scroll Container) */}
+          {/* Videos Shelf (Horizontal Scroll Container with Draggable + Inertia) */}
           <div 
             ref={scrollContainerRef}
             onScroll={handleScroll}
-            className="flex gap-4 sm:gap-6 overflow-x-auto pb-6 scrollbar-hide snap-x snap-mandatory -mx-4 px-[12vw] sm:mx-0 sm:px-0 scroll-px-[12vw] sm:scroll-px-0"
+            className="overflow-x-auto pb-6 scrollbar-hide snap-x snap-mandatory -mx-4 px-[12vw] sm:mx-0 sm:px-0 scroll-px-[12vw] sm:scroll-px-0 cursor-grab active:cursor-grabbing"
             style={{ scrollbarWidth: "none" }}
           >
-            {videos.map((video) => {
-              const youtubeId = getYouTubeId(video.youtubeUrl);
-              if (!youtubeId) return null;
+            <div className="inline-flex flex-nowrap gap-4 sm:gap-6">
+              {videos.map((video) => {
+                const youtubeId = getYouTubeId(video.youtubeUrl);
+                if (!youtubeId) return null;
 
-              return (
-                <div 
-                  key={video.id} 
-                  className="flex-shrink-0 w-[76vw] max-w-[290px] sm:w-[280px] sm:max-w-none snap-center sm:snap-start"
-                >
-                  <Card className="overflow-hidden border border-border bg-slate-50 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent flex flex-col h-full rounded-2xl p-0">
-                    {/* Aspect Ratio 9:16 for vertical Shorts */}
-                    <div className="relative w-full aspect-[9/16] bg-black group overflow-hidden">
-                    {/* High quality thumbnail from youtube */}
-                      <Image
-                        src={`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`}
-                        alt={video.title}
-                        fill
-                        sizes="(max-width: 640px) 76vw, 280px"
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out-strong [@media(hover:hover)]:group-hover:scale-105"
-                        onError={(e) => {
-                          // Fallback to hqdefault if maxresdefault is not available
-                          const target = e.currentTarget as HTMLImageElement;
-                          if (!target.src.includes('hqdefault')) {
-                            target.src = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-                          }
-                        }}
-                      />
-                      {/* Dark Overlay gradient */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20 opacity-95 transition-opacity group-hover:opacity-100" />
-                      
-                      {/* YouTube Brand Badge - top right */}
-                      <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-full border border-white/10">
-                        <Youtube className="h-3 w-3 text-red-500 fill-red-500" />
-                        <span className="text-[9px] font-bold text-white uppercase tracking-wider">Shorts</span>
-                      </div>
-                      
-                      {/* Play Button Overlay */}
-                      <button
-                        onClick={() => setModalVideo(video)}
-                        className="absolute inset-0 flex flex-col items-center justify-center text-white focus:outline-none"
-                        aria-label={`Reproduzir vídeo: ${video.title}`}
-                      >
-                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-accent text-primary flex items-center justify-center shadow-2xl transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-110">
-                          <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-primary ml-1" />
+                return (
+                  <div 
+                    key={video.id} 
+                    className="flex-shrink-0 w-[76vw] max-w-[290px] sm:w-[280px] sm:max-w-none snap-center sm:snap-start"
+                  >
+                    <Card className="overflow-hidden border border-border bg-slate-50 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent flex flex-col h-full rounded-2xl p-0">
+                      {/* Aspect Ratio 9:16 for vertical Shorts */}
+                      <div className="relative w-full aspect-[9/16] bg-black group overflow-hidden">
+                      {/* High quality thumbnail from youtube */}
+                        <Image
+                          src={`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`}
+                          alt={video.title}
+                          fill
+                          sizes="(max-width: 640px) 76vw, 280px"
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out-strong [@media(hover:hover)]:group-hover:scale-105"
+                          onError={(e) => {
+                            // Fallback to hqdefault if maxresdefault is not available
+                            const target = e.currentTarget as HTMLImageElement;
+                            if (!target.src.includes('hqdefault')) {
+                              target.src = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
+                            }
+                          }}
+                        />
+                        {/* Dark Overlay gradient */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20 opacity-95 transition-opacity group-hover:opacity-100" />
+                        
+                        {/* YouTube Brand Badge - top right */}
+                        <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-full border border-white/10">
+                          <Youtube className="h-3 w-3 text-red-500 fill-red-500" />
+                          <span className="text-[9px] font-bold text-white uppercase tracking-wider">Shorts</span>
                         </div>
-                      </button>
+                        
+                        {/* Play Button Overlay */}
+                        <button
+                          onClick={() => {
+                            if (wasDraggedRef.current) return;
+                            setModalVideo(video);
+                          }}
+                          className="absolute inset-0 flex flex-col items-center justify-center text-white focus:outline-none"
+                          aria-label={`Reproduzir vídeo: ${video.title}`}
+                        >
+                          <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-accent text-primary flex items-center justify-center shadow-2xl transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-110">
+                            <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-primary ml-1" />
+                          </div>
+                        </button>
 
-                      {/* Title text overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-left bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-                        <span className="text-[10px] text-accent font-bold uppercase tracking-widest block mb-1">
-                          Shorts
-                        </span>
-                        <h3 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-3 font-sans">
-                          {video.title}
-                        </h3>
+                        {/* Title text overlay */}
+                        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-left bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                          <span className="text-[10px] text-accent font-bold uppercase tracking-widest block mb-1">
+                            Shorts
+                          </span>
+                          <h3 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-3 font-sans">
+                            {video.title}
+                          </h3>
+                        </div>
                       </div>
-                    </div>
-                  </Card>
-                </div>
-              );
-            })}
+                    </Card>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -289,6 +340,7 @@ export function VideoShortsSection() {
         <AnimatePresence>
           {modalVideo && (
             <motion.div 
+              ref={backdropRef}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -296,6 +348,8 @@ export function VideoShortsSection() {
               onClick={() => setModalVideo(null)}
             >
               <motion.div 
+                ref={sheetRef}
+                {...swipeHandlers}
                 initial={{ scale: 0.95, y: 15 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.95, y: 15 }}
@@ -303,6 +357,10 @@ export function VideoShortsSection() {
                 className="relative w-[min(340px,50.6vh)] h-[min(604px,90vh)] bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl flex flex-col"
                 onClick={(e) => e.stopPropagation()}
               >
+                {/* Alça visual arrastável no mobile */}
+                <div className="sm:hidden flex justify-center pt-2 pb-1 bg-black/80 shrink-0">
+                  <div className="w-10 h-1 rounded-full bg-white/35" />
+                </div>
                 {/* Close Button */}
                 <button
                   onClick={() => setModalVideo(null)}
