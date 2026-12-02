@@ -2,6 +2,7 @@ import "@/styles/globals.css";
 import { Inter, Playfair_Display } from "next/font/google";
 import { CookieBanner } from "@/components/ui/CookieBanner";
 import { AnalyticsTracker } from "@/components/analytics/AnalyticsTracker";
+import { Toaster } from "sonner";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -180,6 +181,7 @@ export default function RootLayout({
         <AnalyticsTracker />
         <div className="flex-1 flex flex-col w-full min-w-0">{children}</div>
         <CookieBanner />
+        <Toaster position="bottom-right" richColors closeButton theme="light" toastOptions={{ className: "font-sans" }} />
       </body>
     </html>
   );

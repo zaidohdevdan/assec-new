@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { ShieldCheck, AlertCircle, CheckCircle2, Send } from "lucide-react";
+import { toast } from "sonner";
 
 // Phone validation schema matching standard format (XX) XXXXX-XXXX or (XX) XXXX-XXXX
 const phoneRegex = /^\(\d{2}\)\s\d{4,5}-\d{4}$/;
@@ -109,12 +110,19 @@ Base legal: Art. 7º, I e V da Lei 13.709/2018 (LGPD)`;
       if (res.ok) {
         setSuccess(true);
         reset();
+        toast.success("Pré-cadastro enviado com sucesso!", {
+          description: "Nossa equipe entrará em contato em breve.",
+        });
       } else {
         const errData = await res.json().catch(() => ({}));
-        setError(errData?.message ?? "Falha ao enviar solicitação. Tente novamente.");
+        const msg = errData?.message ?? "Falha ao enviar solicitação. Tente novamente.";
+        setError(msg);
+        toast.error(msg);
       }
     } catch {
-      setError("Erro de conexão. Verifique se o servidor do backend está ativo.");
+      const msg = "Erro de conexão. Verifique se o servidor do backend está ativo.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

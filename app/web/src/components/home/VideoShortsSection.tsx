@@ -212,7 +212,7 @@ export function VideoShortsSection() {
                   key={video.id} 
                   className="flex-shrink-0 w-[76vw] max-w-[290px] sm:w-[280px] sm:max-w-none snap-center sm:snap-start"
                 >
-                  <Card className="overflow-hidden border border-border bg-slate-50 shadow-sm transition-all hover:shadow-md hover:border-accent duration-300 flex flex-col h-full rounded-2xl p-0">
+                  <Card className="overflow-hidden border border-border bg-slate-50 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent flex flex-col h-full rounded-2xl p-0">
                     {/* Aspect Ratio 9:16 for vertical Shorts */}
                     <div className="relative w-full aspect-[9/16] bg-black group overflow-hidden">
                     {/* High quality thumbnail from youtube */}
@@ -221,7 +221,7 @@ export function VideoShortsSection() {
                         alt={video.title}
                         fill
                         sizes="(max-width: 640px) 76vw, 280px"
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out-strong [@media(hover:hover)]:group-hover:scale-105"
                         onError={(e) => {
                           // Fallback to hqdefault if maxresdefault is not available
                           const target = e.currentTarget as HTMLImageElement;
@@ -245,7 +245,7 @@ export function VideoShortsSection() {
                         className="absolute inset-0 flex flex-col items-center justify-center text-white focus:outline-none"
                         aria-label={`Reproduzir vídeo: ${video.title}`}
                       >
-                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-accent text-primary flex items-center justify-center shadow-2xl transition-transform duration-300 group-hover:scale-110">
+                        <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-accent text-primary flex items-center justify-center shadow-2xl transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-110">
                           <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-primary ml-1" />
                         </div>
                       </button>
@@ -274,7 +274,7 @@ export function VideoShortsSection() {
               <button
                 key={idx}
                 onClick={() => scrollToCard(idx)}
-                className={`h-2 rounded-full transition-all duration-300 ${
+                className={`h-2 rounded-full transition-[width,background-color] duration-200 ease-out-strong ${
                   activeScrollIndex === idx ? "w-5 bg-accent-dark" : "w-2 bg-slate-300"
                 }`}
                 aria-label={`Ir para vídeo ${idx + 1}`}

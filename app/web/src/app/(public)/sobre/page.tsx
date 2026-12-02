@@ -87,13 +87,13 @@ export default function SobrePage() {
           </div>
 
           {/* Right Column: Logo Box */}
-          <div className="lg:col-span-5 flex items-center justify-center p-8 bg-white border border-border rounded-2xl shadow-sm min-h-[320px] transition-all hover:shadow-md">
+          <div className="lg:col-span-5 flex items-center justify-center p-8 bg-[#071A2D] border border-[#D4AF37]/30 rounded-2xl shadow-sm min-h-[320px] transition-[box-shadow] duration-200 hover:shadow-md">
             <Image
               src="/escudo-logo.webp"
               alt="Logomarca oficial da ASSEC"
               width={500}
               height={279}
-              className="w-full max-w-[300px] h-auto object-contain transition-transform duration-500 hover:scale-105"
+              className="w-full max-w-[300px] h-auto object-contain transition-transform duration-300 ease-out-strong [@media(hover:hover)]:hover:scale-105"
               priority
             />
           </div>
@@ -106,7 +106,7 @@ export default function SobrePage() {
             Conheça os Pilares da ASSEC
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:border-accent-dark/40 hover:-translate-y-1">
+            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent-dark/40 [@media(hover:hover)]:hover:-translate-y-1">
               <div className="p-2.5 bg-accent/10 text-accent-dark rounded-lg w-fit mb-4">
                 <Scale className="h-5 w-5" />
               </div>
@@ -120,7 +120,7 @@ export default function SobrePage() {
               </p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:border-accent-dark/40 hover:-translate-y-1">
+            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent-dark/40 [@media(hover:hover)]:hover:-translate-y-1">
               <div className="p-2.5 bg-accent/10 text-accent-dark rounded-lg w-fit mb-4">
                 <HeartPulse className="h-5 w-5" />
               </div>
@@ -133,7 +133,7 @@ export default function SobrePage() {
               </p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:border-accent-dark/40 hover:-translate-y-1">
+            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent-dark/40 [@media(hover:hover)]:hover:-translate-y-1">
               <div className="p-2.5 bg-accent/10 text-accent-dark rounded-lg w-fit mb-4">
                 <GraduationCap className="h-5 w-5" />
               </div>
@@ -146,7 +146,7 @@ export default function SobrePage() {
               </p>
             </div>
 
-            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-all duration-300 hover:shadow-md hover:border-accent-dark/40 hover:-translate-y-1">
+            <div className="bg-white border border-border rounded-xl p-6 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent-dark/40 [@media(hover:hover)]:hover:-translate-y-1">
               <div className="p-2.5 bg-accent/10 text-accent-dark rounded-lg w-fit mb-4">
                 <Palmtree className="h-5 w-5" />
               </div>
@@ -222,7 +222,7 @@ export default function SobrePage() {
 
         {/* Level 1: Assembleia Geral */}
         <div className="flex flex-col items-center mb-8">
-          <div className="bg-primary text-white border border-primary-light rounded-xl shadow-md px-10 py-6 text-center max-w-md w-full transition-all hover:scale-[1.01] hover:shadow-lg duration-300 relative group overflow-hidden">
+          <div className="bg-primary text-white border border-primary-light rounded-xl shadow-md px-10 py-6 text-center max-w-md w-full transition-[box-shadow,transform] duration-200 ease-out-strong [@media(hover:hover)]:hover:scale-[1.01] hover:shadow-lg relative group overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
             <Users className="h-6 w-6 text-accent mx-auto mb-2" />
             <span className="text-[10px] uppercase font-bold tracking-widest text-accent-light block">Órgão Deliberativo Máximo</span>
@@ -235,7 +235,7 @@ export default function SobrePage() {
         {/* Level 2: Conselho Fiscal & Assessoria Jurídica */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto mb-12">
           {/* Conselho Fiscal */}
-          <div className="bg-white border border-border rounded-xl shadow-sm p-6 transition-all hover:shadow-md hover:border-accent/40 duration-300">
+          <div className="bg-white border border-border rounded-xl shadow-sm p-6 transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent/40">
             <div className="flex items-center gap-3 mb-4 border-b border-border pb-3">
               <ClipboardCheck className="h-5 w-5 text-accent-dark" />
               <div>
@@ -265,7 +265,7 @@ export default function SobrePage() {
           </div>
 
           {/* Assessoria Jurídica */}
-          <div className="bg-white border border-border rounded-xl shadow-sm p-6 transition-all hover:shadow-md hover:border-accent/40 duration-300 flex flex-col justify-between">
+          <div className="bg-white border border-border rounded-xl shadow-sm p-6 transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent/40 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 mb-4 border-b border-border pb-3">
                 <Scale className="h-5 w-5 text-accent-dark" />
@@ -353,7 +353,7 @@ export default function SobrePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto mb-16">
-          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-all duration-300">
+          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Administrativo</span>
               <h5 className="font-serif font-bold text-sm text-primary">Cristiano Batista Freire</h5>
@@ -364,7 +364,7 @@ export default function SobrePage() {
             </p>
           </Card>
 
-          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-all duration-300">
+          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Esportes e Saúde</span>
               <h5 className="font-serif font-bold text-sm text-primary">Katia Michelle do N. Oliveira</h5>
@@ -375,7 +375,7 @@ export default function SobrePage() {
             </p>
           </Card>
 
-          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-all duration-300">
+          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Família e Ação Social</span>
               <h5 className="font-serif font-bold text-sm text-primary">Francisco Henrique M. Ramos</h5>
@@ -386,7 +386,7 @@ export default function SobrePage() {
             </p>
           </Card>
 
-          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-all duration-300">
+          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Interior</span>
               <h5 className="font-serif font-bold text-sm text-primary">Antônio César Madeiro Lessa</h5>
@@ -397,7 +397,7 @@ export default function SobrePage() {
             </p>
           </Card>
 
-          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-all duration-300">
+          <Card className="p-5 flex flex-col justify-between items-center text-center bg-white border border-border shadow-sm hover:border-accent hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-text-secondary block mb-1">Metropolitano</span>
               <h5 className="font-serif font-bold text-sm text-primary">Paulo Sérgio Medeiros Pereira</h5>

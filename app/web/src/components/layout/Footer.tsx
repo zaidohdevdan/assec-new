@@ -19,7 +19,7 @@ const Footer = () => {
                 alt="Logotipo Oficial da ASSEC"
                 width={56}
                 height={56}
-                className="h-14 w-auto transition-transform duration-300 group-hover:scale-105"
+                className="h-14 w-auto transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-105"
               />
               
               {/* Vertical Divider Art */}
@@ -72,22 +72,22 @@ const Footer = () => {
             </h3>
             <ul className="space-y-3 text-xs">
               <li>
-                <Link href="/sobre" aria-label="Saiba mais sobre a ASSEC" className="hover:text-accent transition-all hover:translate-x-1 duration-200 inline-block focus-visible:outline-none focus-visible:underline">
+                <Link href="/sobre" aria-label="Saiba mais sobre a ASSEC" className="hover:text-accent transition-[color,transform] duration-150 ease-out-strong [@media(hover:hover)]:hover:translate-x-1 inline-block focus-visible:outline-none focus-visible:underline">
                   Sobre Nós
                 </Link>
               </li>
               <li>
-                <Link href="/beneficios" aria-label="Conheça os benefícios e convênios dos associados" className="hover:text-accent transition-all hover:translate-x-1 duration-200 inline-block focus-visible:outline-none focus-visible:underline">
+                <Link href="/beneficios" aria-label="Conheça os benefícios e convênios dos associados" className="hover:text-accent transition-[color,transform] duration-150 ease-out-strong [@media(hover:hover)]:hover:translate-x-1 inline-block focus-visible:outline-none focus-visible:underline">
                   Benefícios e Convênios
                 </Link>
               </li>
               <li>
-                <Link href="/noticias" aria-label="Acesse o informativo com notícias e avisos" className="hover:text-accent transition-all hover:translate-x-1 duration-200 inline-block focus-visible:outline-none focus-visible:underline">
+                <Link href="/noticias" aria-label="Acesse o informativo com notícias e avisos" className="hover:text-accent transition-[color,transform] duration-150 ease-out-strong [@media(hover:hover)]:hover:translate-x-1 inline-block focus-visible:outline-none focus-visible:underline">
                   Notícias e Avisos
                 </Link>
               </li>
               <li>
-                <Link href="/associe-se" aria-label="Ir para a página de filiação da ASSEC" className="text-accent hover:text-accent-light font-bold transition-all hover:translate-x-1 duration-200 inline-block focus-visible:outline-none focus-visible:underline">
+                <Link href="/associe-se" aria-label="Ir para a página de filiação da ASSEC" className="text-accent hover:text-accent-light font-bold transition-[color,transform] duration-150 ease-out-strong [@media(hover:hover)]:hover:translate-x-1 inline-block focus-visible:outline-none focus-visible:underline">
                   Quero me Associar
                 </Link>
               </li>
@@ -107,7 +107,7 @@ const Footer = () => {
                 </Link>
               </li>
               <li className="pt-1.5">
-                <Link href="/acessibilidade" aria-label="Ver Declaração de Acessibilidade em conformidade com WCAG 2.2 AA" className="hover:text-accent transition-all hover:translate-x-1 duration-200 flex items-center gap-1.5 focus-visible:outline-none focus-visible:underline">
+                <Link href="/acessibilidade" aria-label="Ver Declaração de Acessibilidade em conformidade com WCAG 2.2 AA" className="hover:text-accent transition-[color,transform] duration-150 ease-out-strong [@media(hover:hover)]:hover:translate-x-1 flex items-center gap-1.5 focus-visible:outline-none focus-visible:underline">
                   <span className="inline-block px-1 border border-accent rounded text-[9px] text-accent font-mono uppercase font-bold" aria-hidden="true">WCAG 2.2 AA</span>
                   <span className="text-[11px]">Declaração de Acessibilidade</span>
                 </Link>

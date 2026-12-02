@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { apiFetch, apiFetchJson } from "@/lib/api";
+import { toast } from "sonner";
 
 interface Campaign {
   id: string;
@@ -96,7 +97,7 @@ export default function AdminCampanhasPage() {
       });
       await loadCampaigns();
     } catch {
-      alert("Erro ao alterar status da campanha");
+      toast.error("Erro ao alterar status da campanha");
     }
   };
 

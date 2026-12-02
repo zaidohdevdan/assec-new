@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "sonner";
 import {
   Youtube,
   Trash2,
@@ -159,7 +160,7 @@ export default function VideosManagementPage() {
       if (res.ok) {
         await fetchVideos();
       } else {
-        alert("Erro ao excluir vídeo.");
+        toast.error("Erro ao excluir vídeo.");
       }
     } catch (err) {
       console.error("Delete failed:", err);

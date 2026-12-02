@@ -23,6 +23,9 @@ export default {
         'section-lg': '5rem',
       },
       borderRadius: { DEFAULT: '0.5rem', lg: '0.75rem' },
+      transitionTimingFunction: {
+        'out-strong': 'cubic-bezier(0.23,1,0.32,1)',
+      },
     },
   },
   plugins: [],

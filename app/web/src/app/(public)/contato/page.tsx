@@ -20,6 +20,7 @@ import {
   AlertCircle 
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { toast } from "sonner";
 
 const contactSchema = z.object({
   name: z.string().min(2, "O nome deve conter pelo menos 2 caracteres"),
@@ -66,18 +67,23 @@ export default function ContatoPage() {
       if (res.ok) {
         setSuccess(true);
         reset();
+        toast.success("Mensagem enviada com sucesso!", {
+          description: "Nossa equipe entrará em contato em breve.",
+        });
       } else {
         const errData = await res.json();
-        setSubmitError(
-          errData?.message || 
-          "Ocorreu um erro ao enviar sua mensagem. Por favor, tente novamente."
-        );
+        const msg =
+          errData?.message ||
+          "Ocorreu um erro ao enviar sua mensagem. Por favor, tente novamente.";
+        setSubmitError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Failed to send contact message:", err);
-      setSubmitError(
-        "Erro de conexão. Verifique se o servidor está ativo e tente novamente."
-      );
+      const msg =
+        "Erro de conexão. Verifique se o servidor está ativo e tente novamente.";
+      setSubmitError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

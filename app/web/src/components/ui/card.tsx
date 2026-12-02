@@ -11,7 +11,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          "bg-bg-surface border border-border rounded-lg shadow-sm p-6 transition-all duration-200",
+          "bg-bg-surface border border-border rounded-lg shadow-sm p-6 transition-[box-shadow,border-color,transform] duration-200 ease-out-strong",
           accentHover
             ? "hover:shadow-md hover:border-accent/40 [&:hover]:[box-shadow:inset_4px_0_0_0_var(--color-accent),0_4px_6px_-1px_rgb(0_0_0/0.1)]"
             : "hover:shadow-md",

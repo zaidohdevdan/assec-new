@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "sonner";
 import { Calendar, PlusCircle, Clock, CheckCircle2, AlertCircle, X, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { ScheduleSlot } from "@/lib/types";
@@ -194,11 +195,11 @@ export default function AgendamentosPage() {
       if (res.ok) {
         await fetchSchedules();
       } else {
-        alert("Erro ao cancelar o agendamento.");
+        toast.error("Erro ao cancelar o agendamento.");
       }
     } catch (err) {
       console.error("Error cancelling schedule:", err);
-      alert("Erro ao conectar ao servidor.");
+      toast.error("Erro ao conectar ao servidor.");
     } finally {
       setActionLoading(null);
     }

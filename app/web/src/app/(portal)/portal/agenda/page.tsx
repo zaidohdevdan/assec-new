@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "sonner";
 import { Calendar, PlusCircle, Clock, Trash2, AlertCircle, CheckCircle2, User } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { ScheduleSlot } from "@/lib/types";
@@ -150,11 +151,11 @@ export default function ProfessionalAgendaPage() {
       if (res.ok) {
         await fetchSlots();
       } else {
-        alert("Erro ao revogar a vaga de atendimento.");
+        toast.error("Erro ao revogar a vaga de atendimento.");
       }
     } catch (err) {
       console.error("Error revoking slot:", err);
-      alert("Erro de conexão ao servidor.");
+      toast.error("Erro de conexão ao servidor.");
     } finally {
       setActionLoading(null);
     }

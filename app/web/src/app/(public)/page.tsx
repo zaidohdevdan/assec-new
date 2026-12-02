@@ -55,21 +55,21 @@ export default async function HomePage() {
                 <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider font-sans">Associação dos Servidores da Segurança do Ceará</span>
               </div>
 
-              <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl leading-tight text-white mb-6 tracking-tight">
+              <h1 className="font-serif font-bold text-3xl sm:text-4xl lg:text-5xl leading-tight text-white mb-6 tracking-[-0.02em]">
                 Quem protege o Ceará também merece ser <span className="text-[#D4AF37] relative inline-block font-extrabold">cuidado e defendido</span>
               </h1>
 
-              <p className="text-gray-300 text-base sm:text-lg mb-8 leading-relaxed max-w-xl font-sans">
+              <p className="text-gray-300 text-base sm:text-lg mb-8 leading-relaxed max-w-[65ch] font-sans">
                 União, suporte jurídico de prontidão, saúde e assistência real para policiais militares, civis, penais, bombeiros e peritos forenses.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-4">
-                <Button asChild variant="accent" className="w-full sm:w-auto h-auto py-3.5 px-8 font-semibold text-center text-sm sm:text-base bg-[#D4AF37] text-[#071A2D] hover:bg-[#F0C75E] transition-all duration-300 shadow-lg hover:shadow-[0_0_20px_rgba(212,175,55,0.4)]">
+                <Button asChild variant="accent" className="w-full sm:w-auto h-auto py-3.5 px-8 font-semibold text-center text-sm sm:text-base bg-[#D4AF37] text-[#071A2D] hover:bg-[#F0C75E] transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong shadow-lg hover:shadow-[0_0_20px_rgba(212,175,55,0.4)]">
                   <Link href="#pre-associacao" aria-label="Fazer pré-associação online na ASSEC">
                     Associe-se à ASSEC
                   </Link>
                 </Button>
-                <Button asChild variant="outlineWhite" className="w-full sm:w-auto h-auto py-3.5 px-8 font-semibold text-center text-sm sm:text-base backdrop-blur-sm bg-white/5 hover:bg-white/10 border-white/30 text-white transition-all">
+                <Button asChild variant="outlineWhite" className="w-full sm:w-auto h-auto py-3.5 px-8 font-semibold text-center text-sm sm:text-base backdrop-blur-sm bg-white/5 hover:bg-white/10 border-white/30 text-white transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong">
                   <Link href="#beneficios" aria-label="Conhecer os benefícios e a assessoria jurídica da ASSEC">
                     Ver Benefícios e Proteção
                   </Link>
@@ -84,15 +84,15 @@ export default async function HomePage() {
               {/* Indicadores de credibilidade humana com tipografia refinada */}
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/15 w-full">
                 <div className="flex flex-col">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight">24h</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight tabular-nums">24h</span>
                   <span className="text-xs text-gray-300 font-medium mt-0.5">Plantão Jurídico</span>
                 </div>
                 <div className="flex flex-col border-l border-white/15 pl-4">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-white font-sans tracking-tight">100%</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-white font-sans tracking-tight tabular-nums">100%</span>
                   <span className="text-xs text-gray-300 font-medium mt-0.5">Foco no Servidor</span>
                 </div>
                 <div className="flex flex-col border-l border-white/15 pl-4">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight">Ceará</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#D4AF37] font-sans tracking-tight tabular-nums">Ceará</span>
                   <span className="text-xs text-gray-300 font-medium mt-0.5">Capital e Interior</span>
                 </div>
               </div>
@@ -113,7 +113,7 @@ export default async function HomePage() {
                     fill
                     priority
                     sizes="(max-width: 768px) 50vw, 20vw"
-                    className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover object-top [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#071A2D] via-black/25 to-transparent opacity-90 group-hover:opacity-80 transition-opacity" />
                   <div className="absolute bottom-3 left-3 right-3 text-left">
@@ -132,7 +132,7 @@ export default async function HomePage() {
                     fill
                     priority
                     sizes="(max-width: 768px) 50vw, 20vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover object-center [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#071A2D] via-black/25 to-transparent opacity-90 group-hover:opacity-80 transition-opacity" />
                   <div className="absolute bottom-3 left-3 right-3 text-left">
@@ -156,7 +156,7 @@ export default async function HomePage() {
                     alt="Corpo de Bombeiros e Perícia Forense"
                     fill
                     sizes="(max-width: 768px) 50vw, 20vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover object-center [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#071A2D] via-black/25 to-transparent opacity-90 group-hover:opacity-80 transition-opacity" />
                   <div className="absolute bottom-3 left-3 right-3 text-left">
@@ -174,7 +174,7 @@ export default async function HomePage() {
                     alt="Policiais Penais do Ceará"
                     fill
                     sizes="(max-width: 768px) 50vw, 20vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    className="object-cover object-center [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#071A2D] via-black/25 to-transparent opacity-90 group-hover:opacity-80 transition-opacity" />
                   <div className="absolute bottom-3 left-3 right-3 text-left">
@@ -195,9 +195,9 @@ export default async function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Acessar Instagram Oficial da ASSEC Ceará"
-                  className="relative h-16 w-16 sm:h-20 sm:w-full rounded-2xl overflow-hidden border border-white/20 bg-[#0E2B47] shadow-xl p-1 sm:p-3.5 flex items-center justify-center sm:justify-start gap-3.5 transition-all duration-300 hover:border-[#D4AF37] hover:shadow-[0_0_25px_rgba(212,175,55,0.25)] hover:scale-105 sm:hover:scale-[1.02] shrink-0 sm:shrink group"
+                  className="relative h-16 w-16 sm:h-20 sm:w-full rounded-2xl overflow-hidden border border-white/20 bg-[#0E2B47] shadow-xl p-1 sm:p-3.5 flex items-center justify-center sm:justify-start gap-3.5 transition-[border-color,box-shadow,transform] duration-200 ease-out-strong hover:border-[#D4AF37] hover:shadow-[0_0_25px_rgba(212,175,55,0.25)] [@media(hover:hover)]:hover:scale-[1.02] active:scale-[0.97] shrink-0 sm:shrink group"
                 >
-                  <div className="relative h-full w-full sm:h-14 sm:w-14 shrink-0 rounded-xl overflow-hidden shadow-lg group-hover:scale-105 transition-transform sm:border sm:border-white/10 bg-black/20">
+                  <div className="relative h-full w-full sm:h-14 sm:w-14 shrink-0 rounded-xl overflow-hidden shadow-lg [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-200 ease-out-strong sm:border sm:border-white/10 bg-black/20">
                     <Image
                       src="/logo-instagram.svg"
                       alt="Instagram ASSEC"
@@ -225,9 +225,9 @@ export default async function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Acessar Canal do YouTube da ASSEC Ceará"
-                  className="relative h-16 w-16 sm:h-20 sm:w-full rounded-2xl overflow-hidden border border-white/20 bg-[#0E2B47] shadow-xl p-1 sm:p-3.5 flex items-center justify-center sm:justify-start gap-3.5 transition-all duration-300 hover:border-[#D4AF37] hover:shadow-[0_0_25px_rgba(212,175,55,0.25)] hover:scale-105 sm:hover:scale-[1.02] shrink-0 sm:shrink group"
+                  className="relative h-16 w-16 sm:h-20 sm:w-full rounded-2xl overflow-hidden border border-white/20 bg-[#0E2B47] shadow-xl p-1 sm:p-3.5 flex items-center justify-center sm:justify-start gap-3.5 transition-[border-color,box-shadow,transform] duration-200 ease-out-strong hover:border-[#D4AF37] hover:shadow-[0_0_25px_rgba(212,175,55,0.25)] [@media(hover:hover)]:hover:scale-[1.02] active:scale-[0.97] shrink-0 sm:shrink group"
                 >
-                  <div className="relative h-full w-full sm:h-14 sm:w-14 shrink-0 rounded-xl overflow-hidden shadow-lg group-hover:scale-105 transition-transform sm:border sm:border-white/10 bg-black/20">
+                  <div className="relative h-full w-full sm:h-14 sm:w-14 shrink-0 rounded-xl overflow-hidden shadow-lg [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-200 ease-out-strong sm:border sm:border-white/10 bg-black/20">
                     <Image
                       src="/logo-youtube.svg"
                       alt="YouTube ASSEC"
@@ -353,7 +353,7 @@ export default async function HomePage() {
             <h2 className="font-serif font-bold text-3xl sm:text-4xl text-primary mt-2 mb-4">
               Vantagens Exclusivas para Nossos Associados
             </h2>
-            <p className="text-text-secondary max-w-3xl mx-auto text-sm sm:text-base leading-relaxed">
+            <p className="text-text-secondary max-w-[65ch] mx-auto text-sm sm:text-base leading-relaxed">
               A ASSEC atua de forma proativa para oferecer soluções reais que impactam positivamente a vida pessoal e profissional dos servidores e de seus dependentes. Conheça as nossas principais frentes de atuação:
             </p>
           </div>
@@ -361,7 +361,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Destaque Jurídico Estruturado (5 Colunas) */}
             <div id="assessoria-juridica" className="lg:col-span-5 flex scroll-mt-24">
-              <Card accentHover className="p-6 sm:p-8 flex flex-col justify-between h-full w-full group bg-white border border-border transition-all duration-300 shadow-sm hover:shadow-md">
+              <Card accentHover className="p-6 sm:p-8 flex flex-col justify-between h-full w-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong shadow-sm hover:shadow-md">
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-5">
                     <div className="p-3 bg-primary/5 text-accent-dark rounded-xl w-fit group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
@@ -444,7 +444,7 @@ export default async function HomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full">
 
                 {/* Lazer & Turismo */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-all duration-300">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <Palmtree className="h-5 w-5" />
@@ -463,7 +463,7 @@ export default async function HomePage() {
                 </Card>
 
                 {/* Saúde & Bem-Estar */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-all duration-300">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <HeartPulse className="h-5 w-5" />
@@ -482,7 +482,7 @@ export default async function HomePage() {
                 </Card>
 
                 {/* Educação & Parcerias */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-all duration-300">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <GraduationCap className="h-5 w-5" />
@@ -501,7 +501,7 @@ export default async function HomePage() {
                 </Card>
 
                 {/* Apoio Psicológico */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-all duration-300">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <Brain className="h-5 w-5" />
@@ -520,7 +520,7 @@ export default async function HomePage() {
                 </Card>
 
                 {/* Assistência & Proteção Social */}
-                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-all duration-300 sm:col-span-2">
+                <Card accentHover className="p-5 flex flex-col justify-between h-full group bg-white border border-border transition-[box-shadow,border-color,transform] duration-200 ease-out-strong sm:col-span-2">
                   <div>
                     <div className="p-2.5 bg-primary/5 text-accent-dark rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-accent transition-colors duration-300">
                       <HeartHandshake className="h-5 w-5" />

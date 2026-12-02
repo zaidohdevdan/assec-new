@@ -2,11 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { NewsImage } from "@/components/ui/NewsImage";
 import { apiFetch } from "@/lib/api";
 import { Card } from "@/components/ui/card";
-import { ChevronLeft, ChevronRight, Calendar, ArrowRight, ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const mobileSlideVariants = {
+  enter: (dir: number) => ({ x: dir * 40, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (dir: number) => ({ x: -dir * 40, opacity: 0 }),
+};
 
 export interface Article {
   id: string;
@@ -81,6 +88,7 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
   });
   const [loading, setLoading] = React.useState(() => !initialArticles || initialArticles.length === 0);
   const [currentIndex, setCurrentIndex] = React.useState(0);
+  const [direction, setDirection] = React.useState(1);
 
   React.useEffect(() => {
     if (initialArticles && initialArticles.length > 0) return;
@@ -112,11 +120,13 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
 
   const nextSlide = () => {
     if (articles.length <= 1) return;
+    setDirection(1);
     setCurrentIndex((prev) => (prev + 1) % articles.length);
   };
 
   const prevSlide = () => {
     if (articles.length <= 1) return;
+    setDirection(-1);
     setCurrentIndex((prev) => (prev - 1 + articles.length) % articles.length);
   };
 
@@ -138,7 +148,7 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div>
             <span className="text-accent-dark uppercase tracking-widest text-xs font-bold block mb-2">Comunicação</span>
-            <h2 className="font-serif font-bold text-3xl sm:text-4xl text-primary">
+            <h2 className="font-serif font-bold text-3xl sm:text-4xl tracking-[-0.02em] text-primary">
               Notícias Recentes & Avisos
             </h2>
             <p className="text-text-secondary text-sm sm:text-base mt-2 max-w-2xl">
@@ -151,14 +161,14 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
             <div className="flex items-center gap-2 self-start md:self-end">
               <button 
                 onClick={prevSlide}
-                className="p-2.5 rounded-full border border-border bg-white text-primary hover:bg-slate-50 hover:text-accent-dark transition-all focus:outline-none focus:ring-2 focus:ring-accent"
+                className="p-2.5 rounded-full border border-border bg-white text-primary hover:bg-slate-50 hover:text-accent-dark transition-[background-color,color,transform] duration-150 ease-out-strong active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-accent"
                 aria-label="Notícia anterior"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button 
                 onClick={nextSlide}
-                className="p-2.5 rounded-full border border-border bg-white text-primary hover:bg-slate-50 hover:text-accent-dark transition-all focus:outline-none focus:ring-2 focus:ring-accent"
+                className="p-2.5 rounded-full border border-border bg-white text-primary hover:bg-slate-50 hover:text-accent-dark transition-[background-color,color,transform] duration-150 ease-out-strong active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-accent"
                 aria-label="Próxima notícia"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -181,15 +191,17 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
             })}
           </div>
 
-          {/* Mobile Layout: 1 Card with sliding effect */}
-          <div className="md:hidden">
-            <AnimatePresence mode="wait">
+          {/* Mobile Layout: 1 Card with directional spring */}
+          <div className="md:hidden relative overflow-hidden">
+            <AnimatePresence mode="popLayout" custom={direction}>
               <motion.div
                 key={currentIndex}
-                initial={{ opacity: 0, x: 50 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -50 }}
-                transition={{ duration: 0.3 }}
+                custom={direction}
+                variants={mobileSlideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ type: "spring", duration: 0.4, bounce: 0 }}
               >
                 <ArticleCard article={articles[currentIndex]} />
               </motion.div>
@@ -202,8 +214,11 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
               {articles.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setCurrentIndex(idx)}
-                  className={`h-2.5 rounded-full transition-all duration-300 ${
+                  onClick={() => {
+                    setDirection(idx >= currentIndex ? 1 : -1);
+                    setCurrentIndex(idx);
+                  }}
+                  className={`h-2.5 rounded-full transition-[width,background-color] duration-200 ease-out-strong ${
                     currentIndex === idx ? "w-6 bg-accent-dark" : "w-2.5 bg-slate-300"
                   }`}
                   aria-label={`Ir para slide ${idx + 1}`}
@@ -230,7 +245,7 @@ export function NewsCarousel({ initialArticles }: NewsCarouselProps = {}) {
 
 function ArticleCard({ article }: { article: Article }) {
   return (
-    <Card className="flex flex-col h-full bg-white border border-border hover:shadow-md transition-all duration-300 rounded-xl overflow-hidden group">
+    <Card className="flex flex-col h-full bg-white border border-border hover:shadow-md transition-[box-shadow,border-color,transform] duration-200 ease-out-strong rounded-xl overflow-hidden group p-0">
       {/* Thumbnail */}
       <div className="relative w-full aspect-video bg-slate-100 overflow-hidden shrink-0">
         {article.coverImage ? (
@@ -239,12 +254,18 @@ function ArticleCard({ article }: { article: Article }) {
             alt={article.title}
             fill
             variant="card"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover transition-transform duration-300 ease-out-strong [@media(hover:hover)]:group-hover:scale-105"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-slate-300">
-            <ImageIcon className="h-10 w-10 mb-1" />
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">ASSEC Informativo</span>
+          <div className="w-full h-full bg-gradient-to-br from-[#071A2D] to-[#0E2B47] flex flex-col items-center justify-center gap-2">
+            <Image
+              src="/logo-transparent.webp"
+              alt="ASSEC Informativo"
+              width={72}
+              height={72}
+              className="opacity-80 h-auto w-auto max-h-[72px] object-contain"
+            />
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#D4AF37]">ASSEC Informativo</span>
           </div>
         )}
       </div>

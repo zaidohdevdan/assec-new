@@ -6,6 +6,7 @@ import { Shield, Key, Heart, ShieldCheck, Landmark } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 
 export interface BenefitItem {
   id: string;
@@ -174,19 +175,29 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
 
       {/* Category Pills */}
       <div className="flex flex-wrap justify-center gap-2 mb-12">
-        {categories.map((category) => (
-          <button
-            key={category}
-            onClick={() => setActiveCategory(category)}
-            className={`px-5 py-2 rounded-full text-sm font-semibold transition-all ${
-              activeCategory === category
-                ? "bg-primary text-white shadow-md"
-                : "bg-bg-surface text-text-secondary hover:bg-gray-100 border border-border"
-            }`}
-          >
-            {category}
-          </button>
-        ))}
+        {categories.map((category) => {
+          const isActive = activeCategory === category;
+          return (
+            <button
+              key={category}
+              onClick={() => setActiveCategory(category)}
+              className={`relative px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-150 active:scale-[0.97] ${
+                isActive
+                  ? "text-white"
+                  : "bg-bg-surface text-text-secondary hover:bg-gray-100 border border-border"
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="benefit-tab-pill"
+                  className="absolute inset-0 rounded-full bg-primary shadow-md -z-0"
+                  transition={{ type: "spring", duration: 0.35, bounce: 0 }}
+                />
+              )}
+              <span className="relative z-10">{category}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Grid of Benefits */}

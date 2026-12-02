@@ -3,6 +3,7 @@
 import * as React from "react";
 import { apiFetch, apiFetchJson } from "@/lib/api";
 import Link from "next/link";
+import { toast } from "sonner";
 
 type Status = "PENDENTE" | "CONTATADO" | "CONVERTIDO" | "REJEITADO";
 
@@ -95,7 +96,7 @@ export default function CampaignDetailPage({
       });
       await loadData();
     } catch {
-      alert("Erro ao atualizar status");
+      toast.error("Erro ao atualizar status");
     } finally {
       setUpdatingId(null);
     }

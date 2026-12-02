@@ -102,7 +102,7 @@ const Header = () => {
       </div>
 
       <header role="banner" aria-label="Cabeçalho institucional"
-        className={`sticky top-0 w-full z-50 transition-all duration-300 border-b ${isScrolled || isOpen
+        className={`sticky top-0 w-full z-50 transition-[padding,box-shadow,border-color] duration-200 ease-out-strong border-b ${isScrolled || isOpen
           ? "bg-gradient-to-r from-primary to-primary-light shadow-md border-primary-light/60 py-2"
           : "bg-gradient-to-r from-primary to-primary-light border-transparent py-3"}`}
       >
@@ -128,7 +128,7 @@ const Header = () => {
           </div>
         )}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-18 transition-all duration-300 min-w-0 gap-2 sm:gap-4">
+          <div className="flex items-center justify-between h-16 sm:h-18 min-w-0 gap-2 sm:gap-4">
             {/* Logo */}
             <Link 
               href="/" 
@@ -139,7 +139,7 @@ const Header = () => {
                 alt="ASSEC Logo"
                 width={56}
                 height={56}
-                className="h-9 sm:h-12 md:h-13 w-auto shrink-0 transition-transform duration-300 group-hover:scale-105 drop-shadow-sm"
+                className="h-9 sm:h-12 md:h-13 w-auto shrink-0 transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-105 drop-shadow-sm"
                 priority
               />
               {/* Vertical Divider Art — sólida e centralizada */}
@@ -148,7 +148,7 @@ const Header = () => {
                 <span className="font-serif font-extrabold text-base sm:text-xl md:text-2xl leading-none tracking-wider text-white group-hover:text-accent transition-colors duration-300">
                   ASSEC
                 </span>
-                <span className="text-[8.5px] xs:text-[10px] sm:text-[12px] md:text-[13px] font-sans font-bold uppercase tracking-wide text-accent mt-0.5 block leading-tight transition-all line-clamp-2">
+                <span className="text-[8.5px] xs:text-[10px] sm:text-[12px] md:text-[13px] font-sans font-bold uppercase tracking-wide text-accent mt-0.5 block leading-tight line-clamp-2">
                   Associação dos Servidores da Segurança do Ceará
                 </span>
               </div>
@@ -182,7 +182,7 @@ const Header = () => {
               <div className="flex items-center gap-3">
                 {user ? (
                   <Link href={user.role === "ADMIN" ? "/dashboard" : "/portal"}>
-                    <Button variant="primary" title="Minha Área" className="h-10 bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 shadow hover:shadow-lg transition-all duration-300 animate-none">
+                    <Button variant="primary" title="Minha Área" className="h-10 bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 shadow hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none">
                       Minha Área
                     </Button>
                   </Link>
@@ -196,7 +196,7 @@ const Header = () => {
                       Entrar
                     </Link>
                     <Link href="/associe-se">
-                      <Button variant="primary" title="Associe‑se" className="h-10 bg-accent text-primary hover:bg-accent-light hover:scale-[1.02] font-bold text-xs uppercase tracking-widest px-4 shadow-md hover:shadow-lg transition-all duration-300 animate-none whitespace-nowrap">
+                      <Button variant="primary" title="Associe‑se" className="h-10 bg-accent text-primary hover:bg-accent-light [@media(hover:hover)]:hover:scale-[1.02] font-bold text-xs uppercase tracking-widest px-4 shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none whitespace-nowrap">
                         <Plus className="mr-1 h-4 w-4" />
                         Associe‑se
                       </Button>
@@ -212,7 +212,7 @@ const Header = () => {
                 ref={toggleButtonRef}
                 onClick={toggleMenu}
                 type="button"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent transition-all duration-200 active:scale-95 shadow-sm"
+                className="inline-flex items-center justify-center h-10 w-10 rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-95 shadow-sm"
                 aria-controls="mobile-menu"
                 aria-expanded={isOpen}
               >

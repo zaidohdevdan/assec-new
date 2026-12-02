@@ -50,7 +50,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Fale conosco no WhatsApp"
-      className={`fixed right-6 z-40 flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-lg hover:bg-[#20BA56] hover:scale-110 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-[#25D366]/50 group ${bottomPositionClass}`}
+      className={`fixed right-6 z-40 flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-lg hover:bg-[#20BA56] [@media(hover:hover)]:hover:scale-105 active:scale-[0.97] transition-[background-color,transform,box-shadow] duration-150 ease-out-strong focus:outline-none focus:ring-4 focus:ring-[#25D366]/50 group ${bottomPositionClass}`}
     >
       {/* Tooltip visible on hover */}
       <span className="absolute right-16 bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap pointer-events-none border border-slate-800">
