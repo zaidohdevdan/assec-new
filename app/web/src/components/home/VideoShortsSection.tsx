@@ -31,24 +31,20 @@ function getYouTubeId(url: string): string | null {
   return match && match[2].length === 11 ? match[2] : null;
 }
 
+function isYouTubeShort(url: string): boolean {
+  return /\/shorts\//i.test(url);
+}
+
 export function VideoShortsSection() {
   const [videos, setVideos] = React.useState<VideoItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [modalVideo, setModalVideo] = React.useState<VideoItem | null>(null);
   const [mounted, setMounted] = React.useState(false);
-  const [isPlayerPlaying, setIsPlayerPlaying] = React.useState(true);
   const [activeScrollIndex, setActiveScrollIndex] = React.useState(0);
-  const iframeRef = React.useRef<HTMLIFrameElement>(null);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
-
-  React.useEffect(() => {
-    if (modalVideo) {
-      setIsPlayerPlaying(true);
-    }
-  }, [modalVideo]);
   
   // Ref for section scope, horizontal scroll container and drag suppression
   const sectionRef = React.useRef<HTMLElement>(null);
@@ -68,6 +64,13 @@ export function VideoShortsSection() {
     () => {
       const container = scrollContainerRef.current;
       if (!container || videos.length <= 1 || typeof window === "undefined") return;
+
+      // Apenas ativa GSAP Draggable em dispositivos com ponteiro fino (mouse desktop).
+      // No mobile/PWA, o scroll nativo + snap-x entrega arraste fluido sem conflito.
+      const isFinePointer = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+      ).matches;
+      if (!isFinePointer) return;
 
       Draggable.create(container, {
         type: "scrollLeft",
@@ -104,35 +107,25 @@ export function VideoShortsSection() {
     loadVideos();
   }, []);
 
-  // Lock body scroll when modal is active to prevent background scrolling
+  // Lock body scroll and listen for Escape when modal is active
   React.useEffect(() => {
-    if (modalVideo) {
-      document.body.style.overflow = "hidden";
-    } else {
+    if (!modalVideo) {
       document.body.style.overflow = "";
+      return;
     }
+
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setModalVideo(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [modalVideo]);
-
-  const togglePlay = () => {
-    if (iframeRef.current && iframeRef.current.contentWindow) {
-      if (isPlayerPlaying) {
-        iframeRef.current.contentWindow.postMessage(
-          JSON.stringify({ event: "command", func: "pauseVideo", args: "" }),
-          "*"
-        );
-        setIsPlayerPlaying(false);
-      } else {
-        iframeRef.current.contentWindow.postMessage(
-          JSON.stringify({ event: "command", func: "playVideo", args: "" }),
-          "*"
-        );
-        setIsPlayerPlaying(true);
-      }
-    }
-  };
 
   const handleScroll = () => {
     if (scrollContainerRef.current) {
@@ -242,22 +235,23 @@ export function VideoShortsSection() {
           {/* Right edge shadow indicator */}
           <div className="absolute right-0 top-0 bottom-6 w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent z-20 pointer-events-none md:hidden" />
 
-          {/* Videos Shelf (Horizontal Scroll Container with Draggable + Inertia) */}
+          {/* Videos Shelf (Native snap scroll on mobile/PWA, Draggable on desktop) */}
           <div 
             ref={scrollContainerRef}
             onScroll={handleScroll}
-            className="overflow-x-auto pb-6 scrollbar-hide snap-x snap-mandatory -mx-4 px-[12vw] sm:mx-0 sm:px-0 scroll-px-[12vw] sm:scroll-px-0 cursor-grab active:cursor-grabbing"
-            style={{ scrollbarWidth: "none" }}
+            className="overflow-x-auto pb-6 scrollbar-hide snap-x snap-mandatory lg:snap-none -mx-4 px-[12vw] sm:mx-0 sm:px-0 scroll-px-[12vw] sm:scroll-px-0 touch-pan-x lg:cursor-grab lg:active:cursor-grabbing"
+            style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
           >
             <div className="inline-flex flex-nowrap gap-4 sm:gap-6">
               {videos.map((video) => {
                 const youtubeId = getYouTubeId(video.youtubeUrl);
                 if (!youtubeId) return null;
+                const isShort = isYouTubeShort(video.youtubeUrl);
 
                 return (
                   <div 
                     key={video.id} 
-                    className="flex-shrink-0 w-[76vw] max-w-[290px] sm:w-[280px] sm:max-w-none snap-center sm:snap-start"
+                    className="flex-shrink-0 w-[76vw] max-w-[290px] sm:w-[280px] sm:max-w-none snap-center snap-always sm:snap-start"
                   >
                     <Card className="overflow-hidden border border-border bg-slate-50 shadow-sm transition-[box-shadow,border-color,transform] duration-200 ease-out-strong hover:shadow-md hover:border-accent flex flex-col h-full rounded-2xl p-0">
                       {/* Aspect Ratio 9:16 for vertical Shorts */}
@@ -283,7 +277,9 @@ export function VideoShortsSection() {
                         {/* YouTube Brand Badge - top right */}
                         <div className="absolute top-3 right-3 flex items-center gap-1 bg-black/70 backdrop-blur-sm px-2 py-1 rounded-full border border-white/10">
                           <Youtube className="h-3 w-3 text-red-500 fill-red-500" />
-                          <span className="text-[9px] font-bold text-white uppercase tracking-wider">Shorts</span>
+                          <span className="text-[9px] font-bold text-white uppercase tracking-wider">
+                            {isShort ? "Shorts" : "Vídeo"}
+                          </span>
                         </div>
                         
                         {/* Play Button Overlay */}
@@ -301,9 +297,9 @@ export function VideoShortsSection() {
                         </button>
 
                         {/* Title text overlay */}
-                        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-left bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 text-left bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none">
                           <span className="text-[10px] text-accent font-bold uppercase tracking-widest block mb-1">
-                            Shorts
+                            {isShort ? "Shorts" : "Vídeo ASSEC"}
                           </span>
                           <h3 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-3 font-sans">
                             {video.title}
@@ -335,77 +331,84 @@ export function VideoShortsSection() {
         )}
       </div>
 
-      {/* Lightbox Video Modal (with React Portal and framer-motion animations) */}
+      {/* Lightbox Video Modal (YouTube standard 16:9 on desktop, 9:16 for Shorts) */}
       {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
-          {modalVideo && (
-            <motion.div 
-              ref={backdropRef}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-              onClick={() => setModalVideo(null)}
-            >
-              <motion.div 
-                ref={sheetRef}
-                {...swipeHandlers}
-                initial={{ scale: 0.95, y: 15 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.95, y: 15 }}
-                transition={{ type: "spring", duration: 0.3 }}
-                className="relative w-[min(340px,50.6vh)] h-[min(604px,90vh)] bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl flex flex-col"
-                onClick={(e) => e.stopPropagation()}
+          {modalVideo && (() => {
+            const modalIsShort = isYouTubeShort(modalVideo.youtubeUrl);
+            const modalYoutubeId = getYouTubeId(modalVideo.youtubeUrl);
+            return (
+              <motion.div
+                ref={backdropRef}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/85 backdrop-blur-sm z-[9999] flex items-center justify-center p-3 sm:p-6"
+                onClick={() => setModalVideo(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-label={modalVideo.title}
               >
-                {/* Alça visual arrastável no mobile */}
-                <div className="sm:hidden flex justify-center pt-2 pb-1 bg-black/80 shrink-0">
-                  <div className="w-10 h-1 rounded-full bg-white/35" />
-                </div>
-                {/* Close Button */}
-                <button
-                  onClick={() => setModalVideo(null)}
-                  className="absolute top-4 right-4 h-10 w-10 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors z-50 border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent"
-                  aria-label="Fechar vídeo"
+                <motion.div
+                  ref={sheetRef}
+                  initial={{ scale: 0.96, y: 12 }}
+                  animate={{ scale: 1, y: 0 }}
+                  exit={{ scale: 0.96, y: 12 }}
+                  transition={{ type: "spring", duration: 0.28, bounce: 0 }}
+                  className={`relative bg-[#0B1220] rounded-2xl overflow-hidden border border-white/15 shadow-2xl flex flex-col max-h-[90dvh] ${
+                    modalIsShort
+                      ? "w-[min(92vw,460px,calc((88dvh-80px)*0.5625))]"
+                      : "w-[min(95vw,1040px)]"
+                  }`}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <X className="h-5 w-5" />
-                </button>
-
-                {/* Video IFrame */}
-                <div className="flex-1 w-full h-full relative bg-black">
-                  <iframe
-                    ref={iframeRef}
-                    src={`https://www.youtube.com/embed/${getYouTubeId(modalVideo.youtubeUrl)}?autoplay=1&rel=0&enablejsapi=1`}
-                    title={modalVideo.title}
-                    className="absolute inset-0 w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
-                  {/* Clickable transparent overlay to capture play/pause taps */}
-                  <div 
-                    onClick={togglePlay}
-                    className="absolute inset-0 w-full h-full cursor-pointer z-10 flex items-center justify-center bg-black/10 hover:bg-black/20 transition-colors"
+                  {/* Top Bar (with mobile swipe-to-dismiss handle & close button outside player controls) */}
+                  <div
+                    {...swipeHandlers}
+                    className="flex flex-col bg-[#071A2D] border-b border-white/10 shrink-0 select-none"
                   >
-                    {/* If paused, show a prominent play icon */}
-                    {!isPlayerPlaying && (
-                      <div className="h-16 w-16 rounded-full bg-black/60 text-white flex items-center justify-center shadow-2xl backdrop-blur-sm animate-in zoom-in-95 duration-100">
-                        <Play className="h-8 w-8 fill-white ml-1" />
+                    <div className="sm:hidden flex justify-center pt-2 pb-0.5">
+                      <div className="w-10 h-1 rounded-full bg-white/30" />
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">
+                          <Youtube className="h-3.5 w-3.5 text-red-500 fill-red-500 shrink-0" />
+                          <span>{modalIsShort ? "YouTube Shorts" : "Vídeo ASSEC"}</span>
+                        </span>
+                        <h3 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-1 text-left mt-0.5">
+                          {modalVideo.title}
+                        </h3>
                       </div>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => setModalVideo(null)}
+                        className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shrink-0 border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                        aria-label="Fechar vídeo"
+                      >
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-                
-                {/* Title Overlay at bottom of modal */}
-                <div className="p-4 bg-slate-900 text-white border-t border-white/10">
-                  <span className="text-[10px] text-accent font-bold uppercase tracking-widest block mb-1">
-                    Shorts
-                  </span>
-                  <h3 className="text-xs font-bold leading-snug line-clamp-2 text-left">
-                    {modalVideo.title}
-                  </h3>
-                </div>
+
+                  {/* Native YouTube IFrame Player with full controls */}
+                  <div
+                    className={`relative w-full bg-black ${
+                      modalIsShort ? "aspect-[9/16]" : "aspect-video"
+                    }`}
+                  >
+                    <iframe
+                      src={`https://www.youtube.com/embed/${modalYoutubeId}?autoplay=1&rel=0`}
+                      title={modalVideo.title}
+                      className="absolute inset-0 w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  </div>
+                </motion.div>
               </motion.div>
-            </motion.div>
-          )}
+            );
+          })()}
         </AnimatePresence>,
         document.body
       )}
