@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, Plus } from "lucide-react";
+import { Menu, X, Plus, QrCode, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 
@@ -24,8 +24,17 @@ const Header = () => {
 
   const toggleButtonRef = React.useRef<HTMLButtonElement>(null);
 
+  // Close mobile menu automatically on route change
+  React.useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
+
+  // Escape key & body scroll lock when mobile menu is open
   React.useEffect(() => {
     if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -35,14 +44,18 @@ const Header = () => {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen]);
 
   React.useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 15);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
 
     const checkSession = async () => {
       // Purge any legacy client-side PII cache
@@ -90,28 +103,58 @@ const Header = () => {
     window.location.href = "/login";
   };
 
-  const toggleMenu = () => setIsOpen(!isOpen);
+  const toggleMenu = () => setIsOpen((prev) => !prev);
+
+  const isNavActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const whatsappUrl =
+    "https://wa.me/5585999411411?text=" +
+    encodeURIComponent("Olá! Gostaria de tirar dúvidas sobre a associação à ASSEC.");
 
   return (
     <>
-      {/* Institutional top bar */}
-      <div className="bg-primary-light py-2 text-center border-b border-primary-light/30">
-        <span className="inline-block bg-primary-light/30 backdrop-blur-sm rounded-md px-3 py-1 font-serif text-xs md:text-sm text-white">
-          Protegendo quem protege a nossa sociedade.
-        </span>
+      {/* Institutional top bar with PWA safe-area-top support */}
+      <div className="bg-primary-light pt-[env(safe-area-inset-top)] text-center relative">
+        <div className="py-1.5 sm:py-2 px-4">
+          <span className="inline-block font-serif text-[11px] sm:text-xs md:text-sm text-slate-100 tracking-wide">
+            Protegendo quem protege a nossa sociedade.
+          </span>
+        </div>
+        <div
+          aria-hidden="true"
+          className="h-px w-full bg-gradient-to-r from-transparent via-[#D4AF37]/30 to-transparent"
+        />
       </div>
 
-      <header role="banner" aria-label="Cabeçalho institucional"
-        className={`sticky top-0 w-full z-50 transition-[padding,box-shadow,border-color] duration-200 ease-out-strong border-b ${isScrolled || isOpen
-          ? "bg-gradient-to-r from-primary to-primary-light shadow-md border-primary-light/60 py-2"
-          : "bg-gradient-to-r from-primary to-primary-light border-transparent py-3"}`}
+      {/* Backdrop overlay when mobile menu is open */}
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-sm lg:hidden transition-opacity duration-200"
+        />
+      )}
+
+      <header
+        role="banner"
+        aria-label="Cabeçalho institucional"
+        className={`sticky top-0 w-full z-50 transition-[padding,background-color,box-shadow,border-color] duration-200 ease-out-strong border-b ${
+          isScrolled || isOpen
+            ? "bg-[#071A2D]/95 backdrop-blur-md shadow-lg border-white/10 py-2"
+            : "bg-gradient-to-r from-primary to-primary-light border-transparent py-2.5 sm:py-3"
+        }`}
       >
         {/* Top Associate Indicator Bar */}
         {user && user.role === "USER" && (
           <div className="bg-slate-950 text-white text-[11px] sm:text-xs py-2 px-4 sm:px-8 flex justify-between items-center border-b border-slate-900 font-sans tracking-wide">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
-              <span>Olá, <strong className="text-accent-light font-bold">{user.name}</strong></span>
+              <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+              <span>
+                Olá, <strong className="text-accent-light font-bold">{user.name}</strong>
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <Link href="/portal" className="text-accent hover:text-accent-light font-bold transition-colors">
@@ -127,62 +170,71 @@ const Header = () => {
             </div>
           </div>
         )}
+
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-18 min-w-0 gap-2 sm:gap-4">
+          <div className="flex items-center justify-between h-14 sm:h-16 min-w-0 gap-2 sm:gap-4">
             {/* Logo */}
-            <Link 
-              href="/" 
-              className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 sm:flex-initial text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none p-0.5 sm:p-1 rounded group"
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 lg:flex-initial text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none p-0.5 sm:p-1 rounded group"
             >
               <Image
                 src="/logo-transparent.webp"
                 alt="ASSEC Logo"
                 width={56}
                 height={56}
-                className="h-9 sm:h-12 md:h-13 w-auto shrink-0 transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-105 drop-shadow-sm"
+                className="h-9 sm:h-11 md:h-12 w-auto shrink-0 transition-transform duration-200 ease-out-strong [@media(hover:hover)]:group-hover:scale-105 drop-shadow-sm"
                 priority
               />
-              {/* Vertical Divider Art — sólida e centralizada */}
+              {/* Vertical Divider Art */}
               <div className="h-7 sm:h-9 w-[1.5px] bg-[#D4AF37]/50 self-center rounded-full shrink-0" />
               <div className="flex flex-col justify-center text-left min-w-0">
-                <span className="font-serif font-extrabold text-base sm:text-xl md:text-2xl leading-none tracking-wider text-white group-hover:text-accent transition-colors duration-300">
+                <span className="font-serif font-extrabold text-base sm:text-xl leading-none tracking-wider text-white group-hover:text-accent transition-colors duration-300">
                   ASSEC
                 </span>
-                <span className="text-[8.5px] xs:text-[10px] sm:text-[12px] md:text-[13px] font-sans font-bold uppercase tracking-wide text-accent mt-0.5 block leading-tight line-clamp-2">
+                <span className="text-[8.5px] sm:text-[10.5px] lg:text-[10px] xl:text-[11px] font-sans font-bold uppercase tracking-wide text-accent mt-0.5 block leading-tight line-clamp-2 lg:line-clamp-none lg:whitespace-nowrap">
                   Associação dos Servidores da Segurança do Ceará
                 </span>
               </div>
             </Link>
 
-            {/* Desktop Nav + CTA unidos à direita com alinhamento perfeito */}
-            <div className="hidden lg:flex items-center gap-4 xl:gap-6">
-              {/* Desktop Nav */}
-              <nav role="navigation" aria-label="Menu de navegação" className="flex items-center space-x-1">
+            {/* Desktop Nav + CTA */}
+            <div className="hidden lg:flex items-center gap-4 xl:gap-5 shrink-0">
+              <nav role="navigation" aria-label="Menu de navegação" className="flex items-center space-x-0.5 xl:space-x-1">
                 {navItems.map((item) => {
-                  const isActive = pathname === item.href;
+                  const isActive = isNavActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`relative px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors duration-200 group focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${isActive ? "text-accent" : "text-gray-300 hover:text-white"}`}
+                      className={`relative px-3 xl:px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors duration-200 group focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+                        isActive ? "text-accent" : "text-gray-300 hover:text-white"
+                      }`}
                     >
-                      <span className="truncate" title={item.label}>{item.label}</span>
+                      <span className="truncate" title={item.label}>
+                        {item.label}
+                      </span>
                       <span
-                        className={`absolute bottom-0 left-3.5 right-3.5 h-[2px] bg-accent rounded-full transform transition-transform duration-300 origin-left ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
+                        className={`absolute bottom-0 left-3 right-3 h-[2px] bg-accent rounded-full transform transition-transform duration-300 origin-left ${
+                          isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                        }`}
                       />
                     </Link>
                   );
                 })}
               </nav>
 
-              {/* Separador vertical sutil entre o menu e as ações */}
               <div className="h-6 w-[1px] bg-white/20" />
 
               {/* Desktop CTA */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 xl:gap-3">
                 {user ? (
                   <Link href={user.role === "ADMIN" ? "/dashboard" : "/portal"}>
-                    <Button variant="primary" title="Minha Área" className="h-10 bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 shadow hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none">
+                    <Button
+                      variant="primary"
+                      title="Minha Área"
+                      className="h-10 bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 shadow hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none"
+                    >
                       Minha Área
                     </Button>
                   </Link>
@@ -191,12 +243,16 @@ const Header = () => {
                     <Link
                       href="/login"
                       title="Entrar"
-                      className="inline-flex items-center justify-center h-10 rounded-md text-white hover:text-accent font-bold text-xs uppercase tracking-widest px-4 bg-white/10 hover:bg-white/20 border border-white/10 transition-colors duration-200"
+                      className="inline-flex items-center justify-center h-10 rounded-md text-white hover:text-accent font-bold text-xs uppercase tracking-widest px-3.5 xl:px-4 bg-white/10 hover:bg-white/20 border border-white/10 transition-colors duration-200"
                     >
                       Entrar
                     </Link>
                     <Link href="/associe-se">
-                      <Button variant="primary" title="Associe‑se" className="h-10 bg-accent text-primary hover:bg-accent-light [@media(hover:hover)]:hover:scale-[1.02] font-bold text-xs uppercase tracking-widest px-4 shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none whitespace-nowrap">
+                      <Button
+                        variant="primary"
+                        title="Associe‑se"
+                        className="h-10 bg-accent text-primary hover:bg-accent-light [@media(hover:hover)]:hover:scale-[1.02] font-bold text-xs uppercase tracking-widest px-3.5 xl:px-4 shadow-md hover:shadow-lg transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong animate-none whitespace-nowrap"
+                      >
                         <Plus className="mr-1 h-4 w-4" />
                         Associe‑se
                       </Button>
@@ -206,17 +262,19 @@ const Header = () => {
               </div>
             </div>
 
-            {/* Mobile menu button */}
+            {/* Mobile menu button (44x44px touch target) */}
             <div className="flex lg:hidden shrink-0">
               <button
                 ref={toggleButtonRef}
                 onClick={toggleMenu}
                 type="button"
-                className="inline-flex items-center justify-center h-10 w-10 rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-accent/40 focus:outline-none focus:ring-2 focus:ring-accent transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-95 shadow-sm"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#D4AF37]/40 focus:outline-none focus:ring-2 focus:ring-accent transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-strong active:scale-95 shadow-sm"
                 aria-controls="mobile-menu"
                 aria-expanded={isOpen}
               >
-                <span className="sr-only">Abrir menu principal</span>
+                <span className="sr-only">
+                  {isOpen ? "Fechar menu principal" : "Abrir menu principal"}
+                </span>
                 {isOpen ? (
                   <X className="h-5 w-5 transform rotate-90 transition-transform duration-200 text-accent" />
                 ) : (
@@ -227,49 +285,119 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Mobile Menu */}
-        {isOpen && (
-          <div className="lg:hidden animate-none" id="mobile-menu">
-            <div className="px-3 pt-2 pb-5 space-y-1 sm:px-4 bg-primary/95 backdrop-blur-md border-t border-primary-light/50 shadow-inner">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href;
-                return (
+        {/* Hairline dourada sutil no rodapé do header quando rolado */}
+        {isScrolled && !isOpen && (
+          <div
+            aria-hidden="true"
+            className="h-px w-full bg-gradient-to-r from-transparent via-[#D4AF37]/45 to-transparent"
+          />
+        )}
+
+        {/* Mobile / PWA Menu Drawer */}
+        <div
+          id="mobile-menu"
+          aria-hidden={!isOpen}
+          className={`lg:hidden overflow-hidden transition-[opacity,transform,max-height] duration-200 ease-out ${
+            isOpen
+              ? "opacity-100 translate-y-0 max-h-[calc(100dvh-4.5rem)]"
+              : "opacity-0 -translate-y-2 max-h-0 pointer-events-none"
+          }`}
+        >
+          <div className="px-4 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-1 bg-[#071A2D]/[0.98] backdrop-blur-md border-t border-white/10 shadow-xl overflow-y-auto max-h-[calc(100dvh-5rem)]">
+            {navItems.map((item) => {
+              const isActive = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  tabIndex={isOpen ? 0 : -1}
+                  onClick={() => setIsOpen(false)}
+                  className={`flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-widest transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+                    isActive
+                      ? "text-accent bg-white/[0.08] border border-[#D4AF37]/25"
+                      : "text-slate-200 hover:text-white hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  )}
+                </Link>
+              );
+            })}
+
+            {/* Primary Mobile Actions */}
+            <div className="pt-4 pb-2 flex flex-col gap-2.5 border-t border-white/10 mt-2">
+              {user ? (
+                <>
                   <Link
-                    key={item.href}
-                    href={item.href}
+                    href={user.role === "ADMIN" ? "/dashboard" : "/portal"}
+                    tabIndex={isOpen ? 0 : -1}
                     onClick={() => setIsOpen(false)}
-                    className={`block px-3 py-3 rounded-md text-sm font-bold uppercase tracking-widest transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${isActive ? "text-accent bg-primary-light/65" : "text-gray-300 hover:text-white hover:bg-primary-light/40"}`}
+                    className="flex items-center justify-center min-h-[44px] rounded-xl bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest shadow transition-colors"
                   >
-                    {item.label}
+                    Minha Área
                   </Link>
-                );
-              })}
-              <div className="pt-4 pb-1 px-3 flex flex-col gap-2">
-                {user ? (
-                  <>
-                    <Link href={user.role === "ADMIN" ? "/dashboard" : "/portal"} onClick={() => setIsOpen(false)} className="block text-center py-2 text-sm font-bold uppercase tracking-widest text-accent hover:bg-primary-light/40 rounded transition-colors">
-                      Minha Área
-                    </Link>
-                    <button onClick={() => { setIsOpen(false); handleLogout(); }} className="w-full text-center py-2 text-sm font-bold uppercase tracking-widest text-red-400 hover:bg-primary-light/40 rounded transition-colors">
-                      Sair
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/login" onClick={() => setIsOpen(false)} className="block text-center py-2 text-sm font-bold uppercase tracking-widest text-white hover:bg-primary-light/40 rounded transition-colors">
-                      Entrar
-                    </Link>
-                    <Link href="/associe-se" onClick={() => setIsOpen(false)}>
-                      <Button variant="primary" className="w-full bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest py-3 shadow animate-none">
-                        Associe-se
-                      </Button>
-                    </Link>
-                  </>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    tabIndex={isOpen ? 0 : -1}
+                    onClick={() => {
+                      setIsOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex items-center justify-center min-h-[44px] w-full rounded-xl border border-red-400/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 text-xs font-bold uppercase tracking-widest transition-colors"
+                  >
+                    Sair
+                  </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Link
+                    href="/login"
+                    tabIndex={isOpen ? 0 : -1}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center justify-center min-h-[44px] rounded-xl border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-white text-xs font-bold uppercase tracking-widest transition-colors"
+                  >
+                    Entrar
+                  </Link>
+                  <Link
+                    href="/associe-se"
+                    tabIndex={isOpen ? 0 : -1}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-accent hover:bg-accent-light text-primary text-xs font-bold uppercase tracking-widest shadow transition-colors active:scale-[0.98]"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span>Associe-se</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Mobile/PWA Utilities */}
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+              <Link
+                href="/validar-carteira"
+                tabIndex={isOpen ? 0 : -1}
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-accent font-medium transition-colors"
+              >
+                <QrCode className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
+                <span className="truncate">Validar Carteira</span>
+              </Link>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={isOpen ? 0 : -1}
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-[#25D366] font-medium transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-[#25D366] shrink-0" aria-hidden="true" />
+                <span className="truncate">WhatsApp</span>
+              </a>
             </div>
           </div>
-        )}
+        </div>
       </header>
     </>
   );

@@ -1,16 +1,21 @@
 /// <reference types="jest" />
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
+import { MailService } from '../mail/mail.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 jest.mock('bcrypt');
 
 describe('AuthService', () => {
   let service: AuthService;
   let usersService: jest.Mocked<UsersService>;
-  let jwtService: { sign: jest.Mock; signAsync: jest.Mock };
+  let jwtService: { sign: jest.Mock; signAsync: jest.Mock; verify: jest.Mock };
+  let mailService: { sendPasswordResetEmail: jest.Mock };
 
   const mockUser = {
     id: 'user-uuid-1',
@@ -42,6 +47,8 @@ describe('AuthService', () => {
           provide: UsersService,
           useValue: {
             findByEmail: jest.fn(),
+            findRawById: jest.fn(),
+            completePasswordReset: jest.fn(),
             incrementTokenVersion: jest.fn(),
           },
         },
@@ -53,12 +60,27 @@ describe('AuthService', () => {
             verify: jest.fn(),
           },
         },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'FRONTEND_URL' ? 'https://assecce.com.br' : undefined,
+            ),
+          },
+        },
+        {
+          provide: MailService,
+          useValue: {
+            sendPasswordResetEmail: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
     usersService = module.get(UsersService);
     jwtService = module.get(JwtService);
+    mailService = module.get(MailService);
   });
 
   it('should be defined', () => {
@@ -177,6 +199,114 @@ describe('AuthService', () => {
       expect(usersService.incrementTokenVersion).toHaveBeenCalledWith(
         'user-uuid-1',
       );
+    });
+  });
+
+  describe('requestPasswordReset', () => {
+    it('sends reset email with signed single-use token for active user', async () => {
+      usersService.findByEmail.mockResolvedValue(mockUser);
+      jwtService.sign.mockReturnValue('signed-reset-token');
+
+      const result = await service.requestPasswordReset('  Dan@Gmail.com ');
+
+      expect(usersService.findByEmail).toHaveBeenCalledWith('dan@gmail.com');
+      expect(jwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({
+          purpose: 'password-reset',
+          sub: 'user-uuid-1',
+          tv: 0,
+        }),
+        { expiresIn: '30m', algorithm: 'HS256' },
+      );
+      expect(mailService.sendPasswordResetEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'dan@gmail.com',
+          resetUrl:
+            'https://assecce.com.br/redefinir-senha?token=signed-reset-token',
+          expiresInMinutes: 30,
+        }),
+      );
+      expect(result).toEqual({ sent: true, userId: 'user-uuid-1' });
+    });
+
+    it('returns sent=false without mailing when user does not exist or is inactive', async () => {
+      usersService.findByEmail.mockResolvedValue(null);
+      await expect(
+        service.requestPasswordReset('nobody@example.com'),
+      ).resolves.toEqual({ sent: false });
+      expect(mailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+
+      usersService.findByEmail.mockResolvedValue({
+        ...mockUser,
+        status: 'Suspenso',
+      });
+      await expect(
+        service.requestPasswordReset('dan@gmail.com'),
+      ).resolves.toEqual({ sent: false });
+      expect(mailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('confirmPasswordReset', () => {
+    const validFingerprint = crypto
+      .createHash('sha256')
+      .update(mockUser.password)
+      .digest('hex')
+      .slice(0, 16);
+
+    it('updates password when token, tokenVersion, and password fingerprint match', async () => {
+      jwtService.verify.mockReturnValue({
+        purpose: 'password-reset',
+        sub: 'user-uuid-1',
+        tv: 0,
+        ph: validFingerprint,
+      });
+      usersService.findRawById.mockResolvedValue(mockUser);
+
+      const res = await service.confirmPasswordReset(
+        'valid-reset-token',
+        'NovaSenhaSegura123',
+      );
+
+      expect(usersService.completePasswordReset).toHaveBeenCalledWith(
+        'user-uuid-1',
+        'NovaSenhaSegura123',
+      );
+      expect(res).toEqual({ userId: 'user-uuid-1', email: 'dan@gmail.com' });
+    });
+
+    it('rejects short passwords under the password policy', async () => {
+      await expect(
+        service.confirmPasswordReset('valid-reset-token', 'curta'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects reused tokens whose tokenVersion or password hash already changed', async () => {
+      jwtService.verify.mockReturnValue({
+        purpose: 'password-reset',
+        sub: 'user-uuid-1',
+        tv: 0,
+        ph: validFingerprint,
+      });
+      usersService.findRawById.mockResolvedValue({
+        ...mockUser,
+        tokenVersion: 1,
+      });
+
+      await expect(
+        service.confirmPasswordReset('used-reset-token', 'OutraSenhaSegura123'),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(usersService.completePasswordReset).not.toHaveBeenCalled();
+    });
+
+    it('rejects invalid or expired tokens', async () => {
+      jwtService.verify.mockImplementation(() => {
+        throw new Error('jwt expired');
+      });
+
+      await expect(
+        service.confirmPasswordReset('expired-token', 'NovaSenhaSegura123'),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 });

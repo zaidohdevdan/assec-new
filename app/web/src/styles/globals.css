@@ -455,6 +455,53 @@ input:-webkit-autofill:active {
   background-color: rgba(184, 150, 12, 0.2);
 }
 
+/* Highlights, Tables and YouTube embeds in Tiptap & published content */
+.tiptap-content .ProseMirror mark,
+.news-content mark {
+  background-color: #FEF08A;
+  color: #071A2D;
+  padding: 0.05rem 0.25rem;
+  border-radius: 0.2rem;
+}
+
+.tiptap-content .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  table-layout: fixed;
+}
+
+.tiptap-content .ProseMirror table th,
+.tiptap-content .ProseMirror table td {
+  border: 1px solid var(--border-default);
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+  position: relative;
+}
+
+.tiptap-content .ProseMirror table th {
+  background-color: #F8FAFC;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tiptap-content .ProseMirror table .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(184, 150, 12, 0.12);
+  pointer-events: none;
+}
+
+.tiptap-content .ProseMirror div[data-youtube-video] iframe,
+.news-content div[data-youtube-video] iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: 0.5rem;
+  border: 0;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

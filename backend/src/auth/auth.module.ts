@@ -7,11 +7,13 @@ import { AuthGuard } from './auth.guard';
 import { RolesGuard } from './roles.guard';
 import { LoginThrottleService } from './login-throttle.service';
 import { UsersModule } from '../users/users.module';
+import { MailModule } from '../mail/mail.module';
 import { JwtModule } from '@nestjs/jwt';
 
 @Module({
   imports: [
     forwardRef(() => UsersModule),
+    MailModule,
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],

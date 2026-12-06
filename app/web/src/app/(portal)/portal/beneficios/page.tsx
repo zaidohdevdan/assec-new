@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BenefitImage } from "@/components/ui/BenefitImage";
+import { sanitizeHtml } from "@/lib/sanitize";
 import {
   MapPin,
   Heart,
@@ -12,6 +15,7 @@ import {
   ShieldCheck,
   Landmark,
   Eye,
+  ExternalLink,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -167,16 +171,15 @@ export default function BenefitsReadOnlyPage() {
             return (
               <Card key={benefit.id} className="flex flex-col border border-border bg-white overflow-hidden hover:shadow-md transition-shadow">
                 {benefit.image ? (
-                  <div className="h-44 w-full overflow-hidden border-b border-border">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={benefit.image}
+                  <div className="border-b border-border">
+                    <BenefitImage
+                      src={benefit.image.startsWith("data:") ? `/beneficio-imagem/${benefit.id}` : benefit.image}
                       alt={benefit.title}
-                      className="w-full h-full object-cover"
+                      variant="card"
                     />
                   </div>
                 ) : (
-                  <div className="h-44 w-full bg-slate-50 flex items-center justify-center border-b border-border">
+                  <div className="aspect-[16/10] w-full bg-slate-50 flex items-center justify-center border-b border-border">
                     <IconComponent className="h-12 w-12 text-slate-300" />
                   </div>
                 )}
@@ -204,7 +207,20 @@ export default function BenefitsReadOnlyPage() {
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-border mt-auto flex justify-end">
+                  <div className="pt-2 border-t border-border mt-auto flex items-center justify-between gap-2">
+                    {benefit.active ? (
+                      <Link
+                        href={`/beneficios/${benefit.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-text-muted hover:text-primary inline-flex items-center gap-1"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>Página pública</span>
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
                     <Button
                       variant="ghost"
                       onClick={() => setSelectedBenefit(benefit)}
@@ -246,12 +262,11 @@ export default function BenefitsReadOnlyPage() {
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
               {selectedBenefit.image && (
-                <div className="w-full max-h-56 overflow-hidden rounded-lg border border-border">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedBenefit.image}
-                    alt=""
-                    className="w-full h-full object-cover"
+                <div className="w-full overflow-hidden rounded-lg border border-border">
+                  <BenefitImage
+                    src={selectedBenefit.image.startsWith("data:") ? `/beneficio-imagem/${selectedBenefit.id}` : selectedBenefit.image}
+                    alt={selectedBenefit.title}
+                    variant="hero"
                   />
                 </div>
               )}
@@ -275,7 +290,14 @@ export default function BenefitsReadOnlyPage() {
               {selectedBenefit.details && (
                 <div className="space-y-2 border-t border-border pt-4">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-text-secondary">Termos e Detalhes de Acesso</h4>
-                  <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{selectedBenefit.details}</p>
+                  {/<[a-z][\s\S]*>/i.test(selectedBenefit.details) ? (
+                    <div
+                      className="text-sm text-text-secondary leading-relaxed prose prose-sm prose-slate max-w-none news-content"
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedBenefit.details) }}
+                    />
+                  ) : (
+                    <p className="text-sm text-text-secondary leading-relaxed whitespace-pre-line">{selectedBenefit.details}</p>
+                  )}
                 </div>
               )}
 

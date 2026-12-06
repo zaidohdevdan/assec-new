@@ -7,6 +7,12 @@ interface Notice {
   updatedAt: string;
 }
 
+interface Benefit {
+  id: string;
+  active: boolean;
+  updatedAt?: string;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://assecce.com.br";
 
@@ -29,8 +35,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === "" ? 1.0 : route === "/associe-se" ? 0.9 : 0.8,
   }));
 
-  // Dynamic routes: fetch active notices from backend
+  // Dynamic routes: fetch active notices and benefits from backend
   let noticeEntries: MetadataRoute.Sitemap = [];
+  let benefitEntries: MetadataRoute.Sitemap = [];
   try {
     const res = await fetch(`${getServerApiBase()}/notices`, {
       next: { revalidate: 60, tags: ["sitemap"] },
@@ -51,5 +58,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("[sitemap] Failed to fetch notices, using static routes only:", err);
   }
 
-  return [...staticEntries, ...noticeEntries];
+  try {
+    const res = await fetch(`${getServerApiBase()}/benefits`, {
+      next: { revalidate: 60, tags: ["sitemap"] },
+    });
+    if (res.ok) {
+      const benefits: Benefit[] = await res.json();
+      benefitEntries = benefits
+        .filter((b) => b.active)
+        .map((benefit) => ({
+          url: `${baseUrl}/beneficios/${benefit.id}`,
+          lastModified: benefit.updatedAt ? new Date(benefit.updatedAt) : new Date(),
+          changeFrequency: "weekly" as const,
+          priority: 0.7,
+        }));
+    }
+  } catch (err) {
+    console.warn("[sitemap] Failed to fetch benefits:", err);
+  }
+
+  return [...staticEntries, ...noticeEntries, ...benefitEntries];
 }

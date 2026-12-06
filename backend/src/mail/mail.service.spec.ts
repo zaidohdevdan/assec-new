@@ -121,4 +121,31 @@ describe('MailService', () => {
       }),
     ).resolves.toBeUndefined();
   });
+
+  it('should send password reset email with escaped name and reset URL', async () => {
+    const sendMailMock = jest.fn().mockResolvedValue({ messageId: 'ok-reset' });
+    createTransportMock.mockReturnValue({ sendMail: sendMailMock });
+
+    const service = await buildService({
+      SMTP_USER: 'contato@assecce.com.br',
+      SMTP_PASS: 'super-secret',
+    });
+
+    await service.sendPasswordResetEmail({
+      name: 'Carlos <Silva>',
+      email: 'carlos@example.com\r\n',
+      resetUrl: 'https://assecce.com.br/redefinir-senha?token=abc123',
+      expiresInMinutes: 30,
+    });
+
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    const mailOptions = sendMailMock.mock.calls[0][0];
+    expect(mailOptions.to).toBe('carlos@example.com');
+    expect(mailOptions.subject).toBe('Redefinição de senha — Portal ASSEC');
+    expect(mailOptions.html).toContain('Carlos &lt;Silva&gt;');
+    expect(mailOptions.html).toContain(
+      'https://assecce.com.br/redefinir-senha?token=abc123',
+    );
+    expect(mailOptions.text).toContain('30 minutos');
+  });
 });

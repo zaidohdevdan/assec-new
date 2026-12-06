@@ -63,6 +63,10 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { email } });
   }
 
+  async findRawById(id: string) {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
   async findById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
@@ -315,6 +319,27 @@ export class UsersService {
     const { password: _password, ...publicUser } = updated;
     void _password;
     return publicUser;
+  }
+
+  async completePasswordReset(userId: string, newPassword: string) {
+    if (!isAcceptablePassword(newPassword)) {
+      throw new BadRequestException(
+        `A nova senha deve ter entre ${MIN_PASSWORD_LENGTH} e 128 caracteres.`,
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+        tokenVersion: { increment: 1 },
+        mustChangePassword: false,
+      },
+    });
+
+    evictAccountCache(userId);
   }
 
   async incrementTokenVersion(userId: string): Promise<void> {

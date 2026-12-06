@@ -27,9 +27,21 @@ interface ShareButtonProps {
     type: string;
     createdAt: string;
   };
+  basePath?: "noticias" | "beneficios";
 }
 
-export function ShareButton({ article }: ShareButtonProps) {
+export function ShareButton({ article, basePath = "noticias" }: ShareButtonProps) {
+  const isBenefit = basePath === "beneficios";
+  const shareLabel = isBenefit ? "Benefício" : "Notícia";
+  const shareHeader = isBenefit
+    ? "CONVÊNIO E BENEFÍCIO | ASSEC CEARÁ"
+    : "INFORME OFICIAL | ASSEC CEARÁ";
+  const shareVerb = isBenefit
+    ? "Confira todos os detalhes do benefício:"
+    : "Leia a matéria completa no site:";
+  const shareFooter = isBenefit
+    ? "Conheça este benefício em: assecce.com.br"
+    : "Leia a notícia completa em: assecce.com.br";
   const [isOpen, setIsOpen] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<"whatsapp" | "instagram">("whatsapp");
   const [resumo, setResumo] = React.useState("");
@@ -50,10 +62,12 @@ export function ShareButton({ article }: ShareButtonProps) {
     if (article) {
       setResumo(
         article.summary ||
-        `Confira a matéria completa sobre "${article.title}" no portal oficial da ASSEC Ceará.`
+        (isBenefit
+          ? `Conheça os detalhes de "${article.title}" exclusivo para associados da ASSEC Ceará.`
+          : `Confira a matéria completa sobre "${article.title}" no portal oficial da ASSEC Ceará.`)
       );
     }
-  }, [article]);
+  }, [article, isBenefit]);
 
   // Load logo utility with caching
   const getLogo = (): Promise<HTMLImageElement> => {
@@ -463,10 +477,10 @@ export function ShareButton({ article }: ShareButtonProps) {
     ctx.lineTo(1000, footerY - 35);
     ctx.stroke();
 
-    ctx.fillText("Leia a notícia completa em: assecce.com.br", canvas.width / 2, footerY);
+    ctx.fillText(shareFooter, canvas.width / 2, footerY);
 
     setIsRendering(false);
-  }, [article, resumo, format, theme, includeCoverImage]);
+  }, [article, resumo, format, theme, includeCoverImage, shareFooter]);
 
   // Redraw when settings change
   React.useEffect(() => {
@@ -480,7 +494,7 @@ export function ShareButton({ article }: ShareButtonProps) {
 
   const handleCopyLink = async () => {
     if (typeof window === "undefined") return;
-    const url = `${window.location.origin}/noticias/${article.id}`;
+    const url = `${window.location.origin}/${basePath}/${article.id}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -497,16 +511,16 @@ export function ShareButton({ article }: ShareButtonProps) {
 
   const handleWhatsAppShare = () => {
     if (typeof window === "undefined") return;
-    const url = `${window.location.origin}/noticias/${article.id}`;
-    const formattedText = `📣 *INFORME OFICIAL | ASSEC CEARÁ*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *Leia a matéria completa no site:*\n${url}`;
+    const url = `${window.location.origin}/${basePath}/${article.id}`;
+    const formattedText = `📣 *${shareHeader}*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *${shareVerb}*\n${url}`;
     const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(formattedText)}`;
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleCopyText = async () => {
     if (typeof window === "undefined") return;
-    const url = `${window.location.origin}/noticias/${article.id}`;
-    const formattedText = `📣 *INFORME OFICIAL | ASSEC CEARÁ*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *Leia a matéria completa no site:*\n${url}`;
+    const url = `${window.location.origin}/${basePath}/${article.id}`;
+    const formattedText = `📣 *${shareHeader}*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *${shareVerb}*\n${url}`;
     try {
       await navigator.clipboard.writeText(formattedText);
       setCopiedText(true);
@@ -556,7 +570,7 @@ export function ShareButton({ article }: ShareButtonProps) {
             <div>
               <Dialog.Title className="text-xl font-bold font-serif text-primary flex items-center gap-2">
                 <Share2 className="h-5 w-5 text-accent-dark" />
-                Compartilhar Notícia
+                Compartilhar {shareLabel}
               </Dialog.Title>
               <Dialog.Description className="text-xs text-text-muted mt-1">
                 Aumente a visibilidade divulgando informações oficiais no WhatsApp e Instagram.
@@ -605,7 +619,7 @@ export function ShareButton({ article }: ShareButtonProps) {
               {/* Textarea to customize summary */}
               <div>
                 <Textarea
-                  label="1. Elabore o Resumo da Notícia"
+                  label={`1. Elabore o Resumo ${isBenefit ? "do Benefício" : "da Notícia"}`}
                   value={resumo}
                   onChange={(e) => setResumo(e.target.value)}
                   maxLength={300}
@@ -625,7 +639,7 @@ export function ShareButton({ article }: ShareButtonProps) {
                     Visualização da mensagem
                   </h4>
                   <div className="bg-white border border-slate-200 rounded-lg p-4 font-mono text-[10px] text-slate-600 whitespace-pre-wrap select-all leading-relaxed shadow-sm">
-                    {`📣 *INFORME OFICIAL | ASSEC CEARÁ*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *Leia a matéria completa no site:*\nhttps://assecce.com.br/noticias/${article.id}`}
+                    {`📣 *${shareHeader}*\n────────────────────────\n\n📰 *${article.title}*\n\n💬 "${resumo}"\n\n────────────────────────\n🔗 *${shareVerb}*\nhttps://assecce.com.br/${basePath}/${article.id}`}
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-3 mt-2">
@@ -745,7 +759,7 @@ export function ShareButton({ article }: ShareButtonProps) {
                       />
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
                         <ImageIcon className="h-4 w-4 text-slate-500" />
-                        Incluir imagem de capa da notícia
+                        Incluir imagem {isBenefit ? "do benefício" : "de capa da notícia"}
                       </div>
                     </label>
                   )}
@@ -821,7 +835,7 @@ export function ShareButton({ article }: ShareButtonProps) {
                         </div>
                       )}
                       <div className="flex flex-col gap-1 text-[8px]">
-                        <p className="text-[#075E54] font-bold text-[7px] tracking-wider uppercase">INFORME OFICIAL</p>
+                        <p className="text-[#075E54] font-bold text-[7px] tracking-wider uppercase">{isBenefit ? "BENEFÍCIO EXCLUSIVO" : "INFORME OFICIAL"}</p>
                         <div className="h-px bg-slate-200 my-0.5" />
                         <p className="font-semibold text-slate-900 leading-tight text-[9px]">
                           {article.title}
@@ -831,7 +845,7 @@ export function ShareButton({ article }: ShareButtonProps) {
                         </p>
                         <div className="h-px bg-slate-200 my-0.5" />
                         <p className="text-blue-600 underline truncate text-[7px]">
-                          {`https://assecce.com.br/noticias/${article.id}`}
+                          {`https://assecce.com.br/${basePath}/${article.id}`}
                         </p>
                       </div>
                       <span className="text-[7px] text-right block text-slate-400">10:51</span>

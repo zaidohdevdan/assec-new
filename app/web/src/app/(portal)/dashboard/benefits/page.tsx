@@ -7,7 +7,10 @@ import * as z from "zod";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BenefitImage } from "@/components/ui/BenefitImage";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { Trash2, Plus, X, MapPin, Edit3, Heart, Shield, Key, ShieldCheck, Landmark, Info } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { compressImage } from "@/lib/image";
@@ -17,10 +20,10 @@ interface BenefitItem {
   title: string;
   tag: string;
   description: string;
-  details?: string;
-  image?: string;
+  details?: string | null;
+  image?: string | null;
   icon?: string;
-  location?: string;
+  location?: string | null;
   amenities: string[];
   active: boolean;
 }
@@ -87,15 +90,23 @@ export default function BenefitsManagementPage() {
   });
 
   const selectedTag = watch("tag");
+  const detailsValue = watch("details") || "";
+
+  const normalizeDetailsPayload = (raw?: string): string | null => {
+    const trimmed = raw?.trim() || "";
+    if (!trimmed || trimmed === "<p></p>") return null;
+    return sanitizeHtml(trimmed);
+  };
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (file) {
       try {
         const base64 = await compressImage(file, {
-          maxWidth: 600,
-          maxHeight: 600,
-          quality: 0.75,
+          maxWidth: 1280,
+          maxHeight: 720,
+          quality: 0.82,
           format: "image/webp",
         });
         setBase64Image(base64);
@@ -104,6 +115,11 @@ export default function BenefitsManagementPage() {
         console.error("Erro ao comprimir imagem do benefício:", err);
       }
     }
+  };
+
+  const handleRemoveImage = () => {
+    setBase64Image("");
+    setValue("image", "", { shouldValidate: true });
   };
 
   const fetchBenefits = async () => {
@@ -133,11 +149,13 @@ export default function BenefitsManagementPage() {
         ? data.amenitiesString.split(",").map(s => s.trim()).filter(Boolean)
         : [];
 
+      const sanitizedDetails = normalizeDetailsPayload(data.details);
+
       const payload: Partial<BenefitItem> = {
         title: data.title,
         tag: data.tag,
         description: data.description,
-        details: data.details || undefined,
+        details: sanitizedDetails ?? undefined,
         icon: data.icon,
         image: data.image || undefined,
         active: data.active ?? true,
@@ -179,15 +197,17 @@ export default function BenefitsManagementPage() {
         ? data.amenitiesString.split(",").map(s => s.trim()).filter(Boolean)
         : [];
 
+      const sanitizedDetails = normalizeDetailsPayload(data.details);
+
       const payload: Partial<BenefitItem> = {
         title: data.title,
         tag: data.tag,
         description: data.description,
-        details: data.details || undefined,
+        details: sanitizedDetails,
         icon: data.icon,
-        image: data.image || undefined,
+        image: data.image ? data.image : null,
         active: data.active ?? true,
-        location: data.tag === "Lazer" ? data.location || undefined : undefined,
+        location: data.tag === "Lazer" ? data.location || null : null,
         amenities: data.tag === "Lazer" ? amenities : [],
       };
 
@@ -227,12 +247,21 @@ export default function BenefitsManagementPage() {
   };
 
   const handleEditClick = (benefit: BenefitItem) => {
+    const rawDetails = benefit.details || "";
+    const editorDetails =
+      rawDetails && !/<[a-z][\s\S]*>/i.test(rawDetails)
+        ? rawDetails
+            .split(/\n{2,}/)
+            .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+            .join("")
+        : rawDetails;
+
     setEditingBenefit(benefit);
     setFormOpen(true);
     setValue("title", benefit.title);
     setValue("tag", benefit.tag);
     setValue("description", benefit.description);
-    setValue("details", benefit.details || "");
+    setValue("details", editorDetails);
     setValue("icon", benefit.icon || "Shield");
     setValue("image", benefit.image || "");
     setValue("location", benefit.location || "");
@@ -383,7 +412,7 @@ export default function BenefitsManagementPage() {
 
               <div className="flex flex-col gap-1.5 w-full">
                 <label className="text-sm font-semibold text-text-primary">
-                  Imagem Ilustrativa (Opcional)
+                  Imagem Ilustrativa (Opcional — enquadramento adaptativo)
                 </label>
                 <input
                   type="file"
@@ -391,13 +420,26 @@ export default function BenefitsManagementPage() {
                   onChange={handleImageChange}
                   className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-1.5 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                 />
+                <span className="text-[11px] text-text-muted">
+                  Otimizada automaticamente até 1280×720 (WebP) sem cortar logotipos ou banners verticais.
+                </span>
                 {base64Image && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={base64Image}
-                    className="mt-2 h-20 w-32 object-cover rounded border border-border"
-                    alt="Preview"
-                  />
+                  <div className="mt-2 relative max-w-xs rounded-lg overflow-hidden border border-border shadow-xs">
+                    <BenefitImage
+                      src={base64Image}
+                      alt="Prévia responsiva do benefício"
+                      variant="card"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      className="absolute top-2 right-2 z-20 bg-red-600 hover:bg-red-700 text-white rounded-full p-1 shadow-md transition-colors"
+                      title="Remover imagem"
+                      aria-label="Remover imagem"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -439,10 +481,11 @@ export default function BenefitsManagementPage() {
               <label className="text-sm font-semibold text-text-primary">
                 Detalhes Completos (Opcional)
               </label>
-              <textarea
-                className="flex min-h-[100px] w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                placeholder="Texto explicativo longo exibido ao clicar em 'Saber mais'..."
-                {...register("details")}
+              <RichTextEditor
+                value={detailsValue}
+                onChange={(html) => setValue("details", html, { shouldDirty: true })}
+                minHeight={220}
+                placeholder="Descreva regras, descontos, como utilizar, endereços, contatos ou tabelas de valores..."
               />
               {errors.details?.message && (
                 <span className="text-xs text-red-600 font-medium">

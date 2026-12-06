@@ -58,7 +58,7 @@ export default async function HomePage() {
             <div className="lg:col-span-5 flex flex-col items-start text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#D4AF37] mb-6 backdrop-blur-md shadow-sm">
                 <Shield className="h-4 w-4 text-[#D4AF37]" />
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider font-sans">Associação dos Servidores da Segurança do Ceará</span>
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider font-sans">PMCE • PCCE • PPCE • CBMCE • PEFOCE</span>
               </div>
 
               <SplitHeading

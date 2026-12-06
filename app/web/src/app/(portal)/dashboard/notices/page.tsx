@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { sanitizeHtml } from "@/lib/sanitize";
 import {
   Calendar,
   Trash2,
@@ -60,17 +61,12 @@ function getCategoryStyle(type: string) {
   return categoryColors[type] ?? { pill: "bg-slate-100 text-slate-600", border: "border-l-slate-300" };
 }
 
-function sanitizeHtml(html: string): string {
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/\s+on\w+="[^"]*"/gi, "")
-    .replace(/\s+on\w+='[^']*'/gi, "");
-}
-
 function getShareUrl(id: string): string {
   if (typeof window === "undefined") return `/noticias/${id}`;
   return `${window.location.origin}/noticias/${id}`;
 }
+
+const NOTICE_DRAFT_KEY = "assec:notice-draft";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -102,6 +98,7 @@ export default function NoticesManagementPage() {
   // ── Editor (Tiptap) ─────────────────────────────────────────────────────────
   const [editorHtml, setEditorHtml] = React.useState("");
   const [previewMode, setPreviewMode] = React.useState(false);
+  const [draftRestored, setDraftRestored] = React.useState(false);
 
   // ── Share ───────────────────────────────────────────────────────────────────
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -130,14 +127,78 @@ export default function NoticesManagementPage() {
     setFImageUrlInput(""); setFActive(true); setSubmitError(null);
     setPreviewMode(false);
     setEditorHtml("");
+    setDraftRestored(false);
+  };
+
+  const clearSavedDraft = () => {
+    try {
+      localStorage.removeItem(NOTICE_DRAFT_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setDraftRestored(false);
   };
 
   const openNew = () => {
     setEditingNotice(null);
     resetForm();
+    try {
+      const raw = localStorage.getItem(NOTICE_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          title?: string;
+          summary?: string;
+          category?: string;
+          tags?: string[];
+          content?: string;
+        };
+        const hasData =
+          !!draft.title?.trim() ||
+          !!draft.summary?.trim() ||
+          (!!draft.content && draft.content !== "<p></p>");
+        if (hasData) {
+          setFTitle(draft.title ?? "");
+          setFSummary(draft.summary ?? "");
+          setFCategory(draft.category || "Institucional");
+          setFTags(Array.isArray(draft.tags) ? draft.tags : []);
+          setEditorHtml(draft.content ?? "");
+          setDraftRestored(true);
+        }
+      }
+    } catch {
+      // ignore malformed draft
+    }
     setFormOpen(true);
     setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 50);
   };
+
+  // Auto-save draft while creating a new notice
+  React.useEffect(() => {
+    if (!formOpen || editingNotice) return;
+    const timer = setTimeout(() => {
+      try {
+        const hasData =
+          !!fTitle.trim() ||
+          !!fSummary.trim() ||
+          fTags.length > 0 ||
+          (!!editorHtml && editorHtml !== "<p></p>");
+        if (!hasData) return;
+        localStorage.setItem(
+          NOTICE_DRAFT_KEY,
+          JSON.stringify({
+            title: fTitle,
+            summary: fSummary,
+            category: fCategory,
+            tags: fTags,
+            content: editorHtml,
+          })
+        );
+      } catch {
+        // ignore quota errors
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [formOpen, editingNotice, fTitle, fSummary, fCategory, fTags, editorHtml]);
 
   const openEdit = (n: NoticeItem) => {
     setEditingNotice(n);
@@ -281,6 +342,7 @@ export default function NoticesManagementPage() {
       });
 
       if (res.ok) {
+        if (!editingNotice) clearSavedDraft();
         cancelForm();
         await fetchNotices();
       } else {
@@ -410,6 +472,23 @@ export default function NoticesManagementPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-6">
+
+            {/* Draft restored banner */}
+            {draftRestored && !editingNotice && (
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-900">
+                <span>Rascunho recuperado automaticamente do navegador.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSavedDraft();
+                    resetForm();
+                  }}
+                  className="font-bold underline hover:text-amber-950"
+                >
+                  Descartar rascunho
+                </button>
+              </div>
+            )}
 
             {/* Error banner */}
             {submitError && (
@@ -609,8 +688,9 @@ export default function NoticesManagementPage() {
               <p className="text-[11px] text-text-muted flex flex-wrap gap-x-4 gap-y-1">
                 <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+B</kbd> Negrito</span>
                 <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+I</kbd> Itálico</span>
+                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+U</kbd> Sublinhado</span>
                 <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+Z</kbd> Desfazer</span>
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+K</kbd> Link</span>
+                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Esc</kbd> Sair da tela cheia</span>
               </p>
             </div>
 

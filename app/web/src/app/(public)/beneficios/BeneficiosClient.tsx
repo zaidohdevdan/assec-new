@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import { Shield, Key, Heart, ShieldCheck, Landmark } from "lucide-react";
+import Link from "next/link";
+import { Shield, Key, Heart, ShieldCheck, Landmark, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { BenefitImage } from "@/components/ui/BenefitImage";
 import { apiFetch } from "@/lib/api";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { useSwipeToDismiss } from "@/hooks/useSwipeToDismiss";
 
 gsap.registerPlugin(Flip, useGSAP);
 
@@ -59,24 +59,8 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
 
   const [benefits, setBenefits] = React.useState<BenefitItem[]>(initialBenefits);
   const [loading, setLoading] = React.useState(initialBenefits.length === 0);
-  const [selectedBenefit, setSelectedBenefit] = React.useState<BenefitItem | null>(null);
-  const modalRef = React.useRef<HTMLDivElement>(null);
   const gridRef = React.useRef<HTMLDivElement>(null);
   const flipStateRef = React.useRef<Flip.FlipState | null>(null);
-
-  const handleCloseModal = React.useCallback(() => {
-    setSelectedBenefit(null);
-  }, []);
-
-  const { sheetRef, backdropRef, handlers: swipeHandlers } = useSwipeToDismiss({
-    onClose: handleCloseModal,
-    enabled: !!selectedBenefit,
-  });
-
-  const setSheetRefs = React.useCallback((node: HTMLDivElement | null) => {
-    modalRef.current = node;
-    sheetRef.current = node;
-  }, [sheetRef]);
 
   React.useEffect(() => {
     if (initialBenefits.length > 0) return;
@@ -101,46 +85,6 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
       isMounted = false;
     };
   }, [initialBenefits]);
-
-  React.useEffect(() => {
-    if (!selectedBenefit) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    document.body.style.overflow = "hidden";
-
-    const focusableSelector =
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    const focusables = modalRef.current?.querySelectorAll<HTMLElement>(focusableSelector);
-    focusables?.[0]?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedBenefit(null);
-        return;
-      }
-      if (e.key === "Tab" && modalRef.current) {
-        const nodes = modalRef.current.querySelectorAll<HTMLElement>(focusableSelector);
-        if (nodes.length === 0) return;
-        const first = nodes[0];
-        const last = nodes[nodes.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-      previouslyFocused?.focus();
-    };
-  }, [selectedBenefit]);
 
   const filteredBenefits = activeCategory === "Todos"
     ? benefits
@@ -294,6 +238,11 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
               const matches =
                 activeCategory === "Todos" ||
                 benefit.tag.toLowerCase() === activeCategory.toLowerCase();
+              const resolvedSrc = benefit.image
+                ? benefit.image.startsWith("data:")
+                  ? `/beneficio-imagem/${benefit.id}`
+                  : benefit.image
+                : null;
               return (
                 <div
                   key={benefit.id}
@@ -304,20 +253,23 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
                   <Card className="flex flex-col justify-between h-full relative overflow-hidden group transition-[box-shadow,border-color,transform] duration-200 ease-out-strong [@media(hover:hover)]:hover:-translate-y-1 hover:shadow-lg p-0 border-l-4 border-l-accent-dark">
                     <div className="flex flex-col h-full justify-between">
                       <div>
-                        {benefit.image && (
-                          <div className="w-full h-48 overflow-hidden relative rounded-t-lg">
-                            <Image
-                              src={benefit.image}
+                        {resolvedSrc && (
+                          <Link
+                            href={`/beneficios/${benefit.id}`}
+                            className="block w-full overflow-hidden rounded-t-lg border-b border-border/60"
+                            aria-label={`Ver detalhes de ${benefit.title}`}
+                          >
+                            <BenefitImage
+                              src={resolvedSrc}
                               alt={benefit.title}
-                              fill
-                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                              className="object-cover [@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong rounded-t-lg"
+                              variant="card"
+                              imageClassName="[@media(hover:hover)]:group-hover:scale-105 transition-transform duration-300 ease-out-strong"
                             />
-                          </div>
+                          </Link>
                         )}
                         
                         {benefit.tag && (
-                          <span className={`absolute top-4 right-4 z-10 text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded shadow-md border ${
+                          <span className={`absolute top-4 right-4 z-20 text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded shadow-md border ${
                             hasImage
                               ? "bg-primary text-white border-white/10"
                               : "bg-accent/90 text-primary border-transparent"
@@ -333,16 +285,22 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
                             </div>
                           )}
                           
-                          <h3 className="font-serif font-bold text-lg text-primary mb-2">
-                            {benefit.title}
-                          </h3>
-                          <p className="text-text-secondary text-sm leading-relaxed">
+                          <Link
+                            href={`/beneficios/${benefit.id}`}
+                            className="block group/title focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+                          >
+                            <h3 className="font-serif font-bold text-lg text-primary mb-2 group-hover/title:text-accent-dark transition-colors">
+                              {benefit.title}
+                            </h3>
+                          </Link>
+                          <p className="text-text-secondary text-sm leading-relaxed line-clamp-3">
                             {benefit.description}
                           </p>
                           
                           {benefit.location && (
-                            <p className="text-xs text-text-muted mt-2 font-semibold">
-                              Localização: {benefit.location}
+                            <p className="text-xs text-text-muted mt-2.5 font-semibold inline-flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5 text-accent-dark shrink-0" />
+                              <span>{benefit.location}</span>
                             </p>
                           )}
                         </div>
@@ -353,16 +311,15 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
                           <span className="text-xs text-text-muted font-sans font-medium">
                             Categoria: {benefit.tag}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBenefit(benefit)}
+                          <Link
+                            href={`/beneficios/${benefit.id}`}
                             className="text-xs font-bold text-primary hover:text-accent-dark transition-colors flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded px-1"
                           >
                             <span>Saber mais</span>
-                            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="h-3 w-3 transition-transform group-hover:translate-x-0.5 duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                             </svg>
-                          </button>
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -392,99 +349,6 @@ export function BeneficiosClient({ initialBenefits = [] }: BeneficiosClientProps
             )
           )}
         </>
-      )}
-
-      {/* Modal Dialog */}
-      {selectedBenefit && (
-        <div 
-          ref={backdropRef}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
-          onClick={() => setSelectedBenefit(null)}
-        >
-          <div 
-            ref={setSheetRefs}
-            {...swipeHandlers}
-            className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto relative border border-border animate-in fade-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-          >
-            {/* Alça visual arrastável no mobile */}
-            <div className="sm:hidden flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-slate-300" />
-            </div>
-            {selectedBenefit.image && (
-              <div className="w-full h-56 overflow-hidden relative">
-                <Image 
-                  src={selectedBenefit.image} 
-                  alt={selectedBenefit.title} 
-                  fill
-                  sizes="(max-width: 512px) 100vw, 500px"
-                  className="object-cover"
-                />
-                <span className="absolute top-4 right-4 bg-primary text-white text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded shadow-md border border-white/10">
-                  {selectedBenefit.tag}
-                </span>
-              </div>
-            )}
-
-            <div className="p-6">
-              {!selectedBenefit.image && (
-                <div className="p-3 bg-primary text-accent rounded-lg w-fit mb-4">
-                  {React.createElement(iconMap[selectedBenefit.icon || ""] || Shield, { className: "h-6 w-6" })}
-                </div>
-              )}
-
-              <h2 id="modal-title" className="font-serif font-bold text-2xl text-primary mb-3">
-                {selectedBenefit.title}
-              </h2>
-              
-              <div className="text-xs font-semibold text-text-muted mb-4 uppercase tracking-wider">
-                Categoria: {selectedBenefit.tag}
-              </div>
-
-              <p className="text-text-secondary text-sm leading-relaxed mb-4">
-                {selectedBenefit.details || selectedBenefit.description}
-              </p>
-
-              {selectedBenefit.location && (
-                <div className="text-xs text-text-secondary mb-2">
-                  <strong>Localização:</strong> {selectedBenefit.location}
-                </div>
-              )}
-
-              {selectedBenefit.amenities && selectedBenefit.amenities.length > 0 && (
-                <div className="mb-6">
-                  <strong className="text-xs text-text-secondary block mb-1.5">Comodidades / Serviços:</strong>
-                  <div className="flex flex-wrap gap-1.5">
-                    {selectedBenefit.amenities.map((item, idx) => (
-                      <span key={idx} className="text-[10px] font-semibold bg-gray-100 text-text-secondary px-2 py-0.5 rounded">
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 border-t border-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => setSelectedBenefit(null)}
-                  className="px-4 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent"
-                >
-                  Fechar
-                </button>
-                <a
-                  href="/associe-se"
-                  className="px-4 py-2 bg-primary text-white hover:bg-primary-light rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-accent inline-flex items-center"
-                >
-                  Quero este benefício
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

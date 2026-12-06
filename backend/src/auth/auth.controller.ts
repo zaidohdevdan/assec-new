@@ -10,6 +10,7 @@ import {
   Req,
   Response,
   HttpCode,
+  HttpException,
   HttpStatus,
 } from '@nestjs/common';
 import type {
@@ -53,6 +54,20 @@ const changePasswordSchema = z.object({
 });
 type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
 
+const forgotPasswordSchema = z.object({
+  email: z.email(),
+});
+type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
+
+const confirmResetPasswordSchema = z.object({
+  token: z.string().min(10).max(2048),
+  newPassword: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
+});
+type ConfirmResetPasswordDto = z.infer<typeof confirmResetPasswordSchema>;
+
+const RESET_WINDOW_MS = 15 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+
 const isProduction = process.env.NODE_ENV === 'production';
 // Cookie name follows __Host- prefix convention for enhanced security in production.
 // During development, we drop the prefix so browsers accept it over plain HTTP (e.g. when testing on mobile devices via local IP).
@@ -60,11 +75,37 @@ const SESSION_COOKIE = isProduction ? '__Host-assec_session' : 'assec_session';
 
 @Controller('auth')
 export class AuthController {
+  private readonly resetThrottle = new Map<
+    string,
+    { count: number; resetAt: number }
+  >();
+
   constructor(
     private authService: AuthService,
     private usersService: UsersService,
     private loginThrottle: LoginThrottleService,
   ) {}
+
+  private assertResetAllowed(key: string): void {
+    const now = Date.now();
+    if (this.resetThrottle.size > 500) {
+      for (const [k, entry] of this.resetThrottle.entries()) {
+        if (entry.resetAt <= now) this.resetThrottle.delete(k);
+      }
+    }
+    const existing = this.resetThrottle.get(key);
+    if (!existing || existing.resetAt <= now) {
+      this.resetThrottle.set(key, { count: 1, resetAt: now + RESET_WINDOW_MS });
+      return;
+    }
+    if (existing.count >= RESET_MAX_ATTEMPTS) {
+      throw new HttpException(
+        'Muitas solicitações. Aguarde alguns minutos e tente novamente.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    existing.count += 1;
+  }
 
   @SkipCsrf()
   @Post('login')
@@ -265,6 +306,72 @@ export class AuthController {
       success: true,
       message: 'Senha alterada com sucesso.',
       mustChangePassword: false,
+    };
+  }
+
+  @SkipCsrf()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema))
+    dto: ForgotPasswordDto,
+    @Req() req?: ExpressRequest,
+  ) {
+    const clientIp = req?.ip ?? 'unknown';
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    this.assertResetAllowed(`email:${normalizedEmail}`);
+    this.assertResetAllowed(`ip:${clientIp}`);
+
+    const result = await this.authService.requestPasswordReset(normalizedEmail);
+
+    if (result.userId) {
+      await this.usersService.recordAuthEvent?.({
+        userId: result.userId,
+        email: normalizedEmail,
+        action: 'PASSWORD_RESET_REQUESTED',
+        ipAddress: clientIp,
+        userAgent:
+          typeof req?.headers?.['user-agent'] === 'string'
+            ? req.headers['user-agent']
+            : undefined,
+      });
+    }
+
+    return {
+      success: true,
+      message:
+        'Se o e-mail estiver cadastrado e ativo, enviaremos um link para redefinir sua senha em instantes.',
+    };
+  }
+
+  @SkipCsrf()
+  @Post('reset-password/confirm')
+  @HttpCode(HttpStatus.OK)
+  async confirmPasswordReset(
+    @Body(new ZodValidationPipe(confirmResetPasswordSchema))
+    dto: ConfirmResetPasswordDto,
+    @Req() req?: ExpressRequest,
+  ) {
+    const result = await this.authService.confirmPasswordReset(
+      dto.token,
+      dto.newPassword,
+    );
+
+    await this.usersService.recordAuthEvent?.({
+      userId: result.userId,
+      email: result.email,
+      action: 'PASSWORD_RESET_COMPLETED',
+      ipAddress: req?.ip ?? 'unknown',
+      userAgent:
+        typeof req?.headers?.['user-agent'] === 'string'
+          ? req.headers['user-agent']
+          : undefined,
+    });
+
+    return {
+      success: true,
+      message:
+        'Senha redefinida com sucesso! Você já pode entrar com sua nova senha.',
     };
   }
 
