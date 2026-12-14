@@ -197,11 +197,13 @@ export function CarteiraFuncional3D({
 
     // Loop rAF ativo apenas quando visível e aba ativa
     let rafId = 0;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
 
-    const renderLoop = () => {
+    const renderLoop = (timestamp: number) => {
       if (!document.hidden && isVisible) {
-        const t = clock.getElapsedTime();
+        timer.update(timestamp);
+        const t = timer.getElapsed();
         if (!reducedMotionQuery.matches && !isDraggingRef.current) {
           cardGroup.position.y = Math.sin(t * 1.4) * 0.045;
         } else {
@@ -224,6 +226,7 @@ export function CarteiraFuncional3D({
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
       cardGroupRef.current = null;
+      timer.dispose();
       model.dispose();
       renderer.dispose();
       host.replaceChildren();

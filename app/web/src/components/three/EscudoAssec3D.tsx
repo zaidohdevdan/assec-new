@@ -212,11 +212,13 @@ export function EscudoAssec3D() {
     canvas.addEventListener("pointercancel", endDrag);
 
     let rafId = 0;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
+    timer.connect(document);
 
-    const renderLoop = () => {
+    const renderLoop = (timestamp: number) => {
       if (!document.hidden && isVisible) {
-        const t = clock.getElapsedTime();
+        timer.update(timestamp);
+        const t = timer.getElapsed();
         const scrollTerm =
           reducedMotionQuery.matches || isDraggingRef.current ? 0 : scrollRotationRef.current;
 
@@ -248,6 +250,7 @@ export function EscudoAssec3D() {
       canvas.removeEventListener("pointerup", endDrag);
       canvas.removeEventListener("pointercancel", endDrag);
       shieldGroupRef.current = null;
+      timer.dispose();
       model.dispose();
       renderer.dispose();
       host.replaceChildren();
