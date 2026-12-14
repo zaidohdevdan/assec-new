@@ -44,6 +44,49 @@ export interface AnalyticsStatsResponse {
   };
 }
 
+export interface ConversionFunnelStage {
+  key: 'visitors' | 'interest' | 'preRegistrations' | 'converted';
+  label: string;
+  description: string;
+  count: number;
+  stepConversionRate: number;
+  overallConversionRate: number;
+}
+
+export interface ConversionFunnelResponse {
+  period: string;
+  stages: ConversionFunnelStage[];
+  breakdown: {
+    formPreAssociations: number;
+    campaignPreRegistrations: number;
+    convertedCampaignLeads: number;
+    newAssociateUsers: number;
+  };
+  campaigns: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    total: number;
+    converted: number;
+    conversionRate: number;
+  }>;
+}
+
+function calcRate(part: number, whole: number): number {
+  if (whole <= 0 || part <= 0) return 0;
+  return Math.min(100, Math.round((part / whole) * 1000) / 10);
+}
+
+function isInterestPath(path?: string | null): boolean {
+  if (!path) return false;
+  return (
+    path === '/associe-se' ||
+    path === '/beneficios' ||
+    path.startsWith('/beneficios/') ||
+    path.startsWith('/campanha/')
+  );
+}
+
 @Injectable()
 export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AnalyticsService.name);
@@ -172,6 +215,21 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private resolveStartDate(period: string = '30d'): Date {
+    const now = new Date();
+    switch (period) {
+      case 'today':
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      case '7d':
+        return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      case '90d':
+        return new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
+      case '30d':
+      default:
+        return new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    }
+  }
+
   /**
    * Retrieves aggregated analytics stats for admin reporting.
    */
@@ -180,23 +238,7 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
     await this.flushBuffer();
 
     const now = new Date();
-    let startDate: Date;
-
-    switch (period) {
-      case 'today':
-        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        break;
-      case '7d':
-        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        break;
-      case '90d':
-        startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-        break;
-      case '30d':
-      default:
-        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-        break;
-    }
+    const startDate = this.resolveStartDate(period);
 
     const visits = await this.prisma.pageVisit.findMany({
       where: {
@@ -325,6 +367,144 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
       timeline,
       topPages,
       deviceBreakdown: devices,
+    };
+  }
+
+  /**
+   * Builds the 4-stage membership conversion funnel for the selected period.
+   */
+  async getConversionFunnel(
+    period: string = '30d',
+  ): Promise<ConversionFunnelResponse> {
+    await this.flushBuffer();
+    const startDate = this.resolveStartDate(period);
+
+    const [visits, campaignRegs, formPreAssociations, newAssociateUsers] =
+      await Promise.all([
+        this.prisma.pageVisit.findMany({
+          where: { createdAt: { gte: startDate } },
+          select: { path: true, sessionId: true, ipHash: true },
+        }),
+        this.prisma.preRegistration.findMany({
+          where: { createdAt: { gte: startDate } },
+          select: {
+            id: true,
+            status: true,
+            campaignId: true,
+            campaign: { select: { name: true, slug: true } },
+          },
+        }),
+        this.prisma.contactMessage.count({
+          where: {
+            createdAt: { gte: startDate },
+            subject: { contains: 'associa', mode: 'insensitive' },
+          },
+        }),
+        this.prisma.user.count({
+          where: {
+            createdAt: { gte: startDate },
+            role: 'USER',
+          },
+        }),
+      ]);
+
+    const visitorKeys = new Set<string>();
+    const interestedKeys = new Set<string>();
+
+    for (const visit of visits) {
+      const key = visit.sessionId || visit.ipHash;
+      if (!key) continue;
+      visitorKeys.add(key);
+      if (isInterestPath(visit.path)) {
+        interestedKeys.add(key);
+      }
+    }
+
+    const campaignPreRegistrations = campaignRegs.length;
+    const convertedCampaignLeads = campaignRegs.filter(
+      (r) => r.status === 'CONVERTIDO',
+    ).length;
+
+    const visitorsCount = visitorKeys.size;
+    const interestCount = interestedKeys.size;
+    const preRegCount = formPreAssociations + campaignPreRegistrations;
+    const convertedCount = Math.max(newAssociateUsers, convertedCampaignLeads);
+
+    const campaignMap = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        slug: string;
+        total: number;
+        converted: number;
+      }
+    >();
+    for (const reg of campaignRegs) {
+      const existing = campaignMap.get(reg.campaignId) ?? {
+        id: reg.campaignId,
+        name: reg.campaign.name,
+        slug: reg.campaign.slug,
+        total: 0,
+        converted: 0,
+      };
+      existing.total += 1;
+      if (reg.status === 'CONVERTIDO') {
+        existing.converted += 1;
+      }
+      campaignMap.set(reg.campaignId, existing);
+    }
+
+    const campaigns = Array.from(campaignMap.values())
+      .map((c) => ({
+        ...c,
+        conversionRate: calcRate(c.converted, c.total),
+      }))
+      .sort((a, b) => b.total - a.total);
+
+    return {
+      period,
+      stages: [
+        {
+          key: 'visitors',
+          label: 'Visitantes Únicos',
+          description: 'Sessões únicas registradas no portal',
+          count: visitorsCount,
+          stepConversionRate: visitorsCount > 0 ? 100 : 0,
+          overallConversionRate: visitorsCount > 0 ? 100 : 0,
+        },
+        {
+          key: 'interest',
+          label: 'Interesse em Filiação',
+          description: 'Acessos em /associe-se, benefícios ou campanhas',
+          count: interestCount,
+          stepConversionRate: calcRate(interestCount, visitorsCount),
+          overallConversionRate: calcRate(interestCount, visitorsCount),
+        },
+        {
+          key: 'preRegistrations',
+          label: 'Pré-Associações',
+          description: 'Cadastros pelo formulário ou links de campanha',
+          count: preRegCount,
+          stepConversionRate: calcRate(preRegCount, interestCount),
+          overallConversionRate: calcRate(preRegCount, visitorsCount),
+        },
+        {
+          key: 'converted',
+          label: 'Associados Convertidos',
+          description: 'Contas ativadas no portal ou leads convertidos',
+          count: convertedCount,
+          stepConversionRate: calcRate(convertedCount, preRegCount),
+          overallConversionRate: calcRate(convertedCount, visitorsCount),
+        },
+      ],
+      breakdown: {
+        formPreAssociations,
+        campaignPreRegistrations,
+        convertedCampaignLeads,
+        newAssociateUsers,
+      },
+      campaigns,
     };
   }
 }

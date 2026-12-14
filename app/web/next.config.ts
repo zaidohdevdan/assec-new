@@ -57,15 +57,16 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    // Content-Security-Policy directives
+    // Content-Security-Policy directives (including official VLibras widget domains)
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://assecce.com.br https://img.youtube.com https://picsum.photos https://api.qrserver.com http://localhost:3001",
-      "connect-src 'self' https://assecce.com.br http://localhost:3001",
-      "frame-src 'self' https://www.youtube.com https://youtube.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://vlibras.gov.br https://cdn.jsdelivr.net",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://vlibras.gov.br",
+      "font-src 'self' https://fonts.gstatic.com https://vlibras.gov.br",
+      "img-src 'self' data: blob: https://assecce.com.br https://img.youtube.com https://picsum.photos https://api.qrserver.com https://vlibras.gov.br https://cdn.jsdelivr.net http://localhost:3001",
+      "connect-src 'self' https://assecce.com.br https://vlibras.gov.br https://dicionario2.vlibras.gov.br https://traducao2.vlibras.gov.br https://cdn.jsdelivr.net blob: data: http://localhost:3001",
+      "frame-src 'self' https://www.youtube.com https://youtube.com https://vlibras.gov.br",
+      "worker-src 'self' blob:",
       "media-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",

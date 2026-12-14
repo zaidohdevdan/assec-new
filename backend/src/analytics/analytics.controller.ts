@@ -86,4 +86,15 @@ export class AnalyticsController {
   async getStats(@Query('period') period?: string) {
     return this.analyticsService.getStats(period);
   }
+
+  /**
+   * GET /analytics/funnel
+   * Protected endpoint for ADMIN and PRESIDENT roles to view conversion funnel metrics.
+   */
+  @Get('funnel')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.PRESIDENT)
+  async getFunnel(@Query('period') period?: string) {
+    return this.analyticsService.getConversionFunnel(period);
+  }
 }

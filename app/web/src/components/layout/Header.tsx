@@ -4,8 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, Plus, QrCode, MessageCircle } from "lucide-react";
+import { Menu, X, Plus, QrCode, MessageCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GlobalSearchModal } from "@/components/ui/GlobalSearchModal";
 import { apiFetch } from "@/lib/api";
 
 const navItems = [
@@ -19,6 +20,7 @@ const navItems = [
 const Header = () => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
   const [user, setUser] = React.useState<{ name: string; role: string } | null>(null);
 
@@ -224,7 +226,22 @@ const Header = () => {
                 })}
               </nav>
 
+              {/* Separador vertical + Botão Busca Global */}
               <div className="h-6 w-[1px] bg-white/20" />
+
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Abrir busca global (Ctrl+K)"
+                title="Buscar no portal (Ctrl+K)"
+                className="inline-flex items-center gap-2 h-10 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-slate-200 hover:text-white text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Search className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
+                <span className="hidden xl:inline">Buscar</span>
+                <kbd className="hidden xl:inline-block rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-mono text-slate-300 border border-white/10">
+                  Ctrl K
+                </kbd>
+              </button>
 
               {/* Desktop CTA */}
               <div className="flex items-center gap-2.5 xl:gap-3">
@@ -262,8 +279,20 @@ const Header = () => {
               </div>
             </div>
 
-            {/* Mobile menu button (44x44px touch target) */}
-            <div className="flex lg:hidden shrink-0">
+            {/* Mobile actions: Search + Menu (44x44px touch targets) */}
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  setSearchOpen(true);
+                }}
+                aria-label="Abrir busca no portal"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-[#D4AF37]/40 focus:outline-none focus:ring-2 focus:ring-accent transition-[color,background-color,border-color,transform] duration-150 active:scale-95 shadow-sm"
+              >
+                <Search className="h-5 w-5 text-accent" aria-hidden="true" />
+              </button>
+
               <button
                 ref={toggleButtonRef}
                 onClick={toggleMenu}
@@ -399,6 +428,8 @@ const Header = () => {
           </div>
         </div>
       </header>
+
+      <GlobalSearchModal open={searchOpen} onOpenChange={setSearchOpen} />
     </>
   );
 };

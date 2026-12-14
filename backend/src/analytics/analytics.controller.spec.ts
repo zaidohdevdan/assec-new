@@ -13,6 +13,7 @@ describe('AnalyticsController', () => {
     service = {
       recordVisit: jest.fn().mockReturnValue({ ok: true }),
       getStats: jest.fn().mockResolvedValue({ totalVisits: 10 }),
+      getConversionFunnel: jest.fn().mockResolvedValue({ stages: [] }),
     };
 
     jwtService = {
@@ -75,5 +76,11 @@ describe('AnalyticsController', () => {
     const res = await controller.getStats('30d');
     expect(res).toEqual({ totalVisits: 10 });
     expect(service.getStats).toHaveBeenCalledWith('30d');
+  });
+
+  it('should return conversion funnel', async () => {
+    const res = await controller.getFunnel('30d');
+    expect(res).toEqual({ stages: [] });
+    expect(service.getConversionFunnel).toHaveBeenCalledWith('30d');
   });
 });

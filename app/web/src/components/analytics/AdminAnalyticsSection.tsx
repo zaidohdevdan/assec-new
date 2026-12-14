@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Calendar,
   Layers,
+  Filter,
+  ArrowRight,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -49,6 +51,34 @@ interface AnalyticsStats {
   };
 }
 
+interface FunnelStage {
+  key: "visitors" | "interest" | "preRegistrations" | "converted";
+  label: string;
+  description: string;
+  count: number;
+  stepConversionRate: number;
+  overallConversionRate: number;
+}
+
+interface FunnelStats {
+  period: string;
+  stages: FunnelStage[];
+  breakdown: {
+    formPreAssociations: number;
+    campaignPreRegistrations: number;
+    convertedCampaignLeads: number;
+    newAssociateUsers: number;
+  };
+  campaigns: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    total: number;
+    converted: number;
+    conversionRate: number;
+  }>;
+}
+
 const PERIODS = [
   { key: "today", label: "Hoje" },
   { key: "7d", label: "Últimos 7 dias" },
@@ -59,16 +89,24 @@ const PERIODS = [
 export function AdminAnalyticsSection() {
   const [period, setPeriod] = React.useState("30d");
   const [stats, setStats] = React.useState<AnalyticsStats | null>(null);
+  const [funnel, setFunnel] = React.useState<FunnelStats | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [hoveredDay, setHoveredDay] = React.useState<TimelineItem | null>(null);
 
   const fetchStats = React.useCallback(async (selectedPeriod: string) => {
     setLoading(true);
     try {
-      const res = await apiFetch(`/analytics/stats?period=${selectedPeriod}`);
-      if (res.ok) {
-        const data = await res.json();
+      const [statsRes, funnelRes] = await Promise.all([
+        apiFetch(`/analytics/stats?period=${selectedPeriod}`),
+        apiFetch(`/analytics/funnel?period=${selectedPeriod}`),
+      ]);
+      if (statsRes.ok) {
+        const data = await statsRes.json();
         setStats(data);
+      }
+      if (funnelRes.ok) {
+        const funnelData = await funnelRes.json();
+        setFunnel(funnelData);
       }
     } catch (err) {
       console.error("Erro ao carregar estatísticas de analytics:", err);
@@ -567,6 +605,165 @@ export function AdminAnalyticsSection() {
           </div>
         )}
       </Card>
+
+      {/* Conversion Funnel Section */}
+      {funnel && (
+        <Card className="p-5 sm:p-6 bg-bg-surface border-border-default/80 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                <Filter className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-text-primary">
+                  Funil de Conversão de Associados
+                </h3>
+                <p className="text-xs text-text-muted">
+                  Jornada completa no período selecionado: visitantes → interesse → pré-associações → associados convertidos
+                </p>
+              </div>
+            </div>
+
+            {funnel.stages.length === 4 && (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <span>Conversão Geral:</span>
+                <span>{funnel.stages[3].overallConversionRate}%</span>
+              </div>
+            )}
+          </div>
+
+          {/* 4 Visual Stages */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {funnel.stages.map((stage, idx) => {
+              const barColors = [
+                "bg-blue-500",
+                "bg-indigo-500",
+                "bg-amber-500",
+                "bg-emerald-500",
+              ];
+              const maxCount = Math.max(1, funnel.stages[0]?.count ?? 1);
+              const barPct =
+                stage.count > 0
+                  ? Math.max(8, Math.min(100, Math.round((stage.count / maxCount) * 100)))
+                  : 0;
+
+              return (
+                <div
+                  key={stage.key}
+                  className="p-4 rounded-xl bg-bg-card border border-border-default/80 flex flex-col justify-between gap-3 relative"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                        Etapa {idx + 1}
+                      </span>
+                      {idx > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-bg-surface border border-border-default text-text-primary">
+                          <ArrowRight className="w-2.5 h-2.5 text-emerald-500" />
+                          {stage.stepConversionRate}% etapa
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="text-sm font-bold text-text-primary">
+                      {stage.label}
+                    </h4>
+                    <p className="text-[11px] text-text-muted mt-0.5 leading-snug">
+                      {stage.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-2xl font-black text-text-primary tabular-nums">
+                        {stage.count.toLocaleString("pt-BR")}
+                      </span>
+                      <span className="text-[11px] font-semibold text-text-muted">
+                        {stage.overallConversionRate}% do total
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${barColors[idx]}`}
+                        style={{ width: `${barPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Source Breakdown Pills */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="p-3 rounded-lg bg-bg-card border border-border-default/60 text-xs">
+              <span className="text-text-muted block">Formulário Portal</span>
+              <strong className="text-base font-bold text-text-primary tabular-nums">
+                {funnel.breakdown.formPreAssociations.toLocaleString("pt-BR")}
+              </strong>
+            </div>
+            <div className="p-3 rounded-lg bg-bg-card border border-border-default/60 text-xs">
+              <span className="text-text-muted block">Leads de Campanhas</span>
+              <strong className="text-base font-bold text-text-primary tabular-nums">
+                {funnel.breakdown.campaignPreRegistrations.toLocaleString("pt-BR")}
+              </strong>
+            </div>
+            <div className="p-3 rounded-lg bg-bg-card border border-border-default/60 text-xs">
+              <span className="text-text-muted block">Leads Convertidos</span>
+              <strong className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {funnel.breakdown.convertedCampaignLeads.toLocaleString("pt-BR")}
+              </strong>
+            </div>
+            <div className="p-3 rounded-lg bg-bg-card border border-border-default/60 text-xs">
+              <span className="text-text-muted block">Novos Associados (Contas)</span>
+              <strong className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {funnel.breakdown.newAssociateUsers.toLocaleString("pt-BR")}
+              </strong>
+            </div>
+          </div>
+
+          {/* Campaign Performance Breakdown */}
+          {funnel.campaigns.length > 0 && (
+            <div className="pt-2 border-t border-border-default/60">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
+                Desempenho por Campanha no Período
+              </h4>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border-default text-text-muted uppercase text-[10px] font-bold">
+                      <th className="pb-2">Campanha</th>
+                      <th className="pb-2 text-center">Pré-Cadastros</th>
+                      <th className="pb-2 text-center">Convertidos</th>
+                      <th className="pb-2 text-right">Taxa de Conversão</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-default/50">
+                    {funnel.campaigns.map((camp) => (
+                      <tr key={camp.id} className="hover:bg-bg-hover/60">
+                        <td className="py-2.5 font-semibold text-text-primary">
+                          {camp.name}
+                          <span className="ml-2 text-[10px] font-mono text-text-muted">
+                            /campanha/{camp.slug}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-center font-semibold text-text-primary tabular-nums">
+                          {camp.total}
+                        </td>
+                        <td className="py-2.5 text-center font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {camp.converted}
+                        </td>
+                        <td className="py-2.5 text-right font-bold text-text-primary tabular-nums">
+                          {camp.conversionRate}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

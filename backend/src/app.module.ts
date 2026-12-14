@@ -17,6 +17,7 @@ import { FinancialsModule } from './financials/financials.module';
 import { VideosModule } from './videos/videos.module';
 import { CampaignModule } from './campaign/campaign.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { SearchModule } from './search/search.module';
 import { CsrfGuard } from './auth/csrf.guard';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
@@ -37,6 +38,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
     VideosModule,
     CampaignModule,
     AnalyticsModule,
+    SearchModule,
   ],
   controllers: [AppController],
   providers: [
