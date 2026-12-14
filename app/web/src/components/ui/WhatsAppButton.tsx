@@ -185,7 +185,7 @@ export function WhatsAppButton() {
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
 
   const bottomPositionClass = cookieBannerOpen
-    ? "bottom-52 md:bottom-[210px]"
+    ? "bottom-60 md:bottom-[224px]"
     : pwaBannerOpen
     ? "bottom-44 md:bottom-44"
     : "bottom-6";

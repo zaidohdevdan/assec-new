@@ -37,7 +37,7 @@ const FALLBACK_NEWS: Article[] = [
     tags: ["Defesa", "PAD", "Jurídico"],
     coverImage: null,
     active: true,
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+    createdAt: "2026-03-10T15:00:00.000Z"
   },
   {
     id: "2",
@@ -48,7 +48,7 @@ const FALLBACK_NEWS: Article[] = [
     tags: ["Saúde", "Convênio", "Descontos"],
     coverImage: null,
     active: true,
-    createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString()
+    createdAt: "2026-03-03T15:00:00.000Z"
   },
   {
     id: "3",
@@ -59,7 +59,7 @@ const FALLBACK_NEWS: Article[] = [
     tags: ["Esporte", "Integração", "Lazer"],
     coverImage: null,
     active: true,
-    createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
+    createdAt: "2026-02-23T15:00:00.000Z"
   },
   {
     id: "4",
@@ -70,7 +70,7 @@ const FALLBACK_NEWS: Article[] = [
     tags: ["Pauta Salarial", "Assembleia", "Diretoria"],
     coverImage: null,
     active: true,
-    createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString()
+    createdAt: "2026-02-18T15:00:00.000Z"
   }
 ];
 
@@ -326,7 +326,9 @@ function ArticleCard({ article }: { article: Article }) {
           </span>
           <span className="flex items-center gap-1 text-slate-400">
             <Calendar className="h-3 w-3" />
-            {new Date(article.createdAt).toLocaleDateString("pt-BR")}
+            {new Date(article.createdAt).toLocaleDateString("pt-BR", {
+              timeZone: "America/Fortaleza",
+            })}
           </span>
         </div>
 

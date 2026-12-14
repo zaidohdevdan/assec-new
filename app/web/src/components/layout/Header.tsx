@@ -178,7 +178,7 @@ const Header = () => {
             {/* Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 lg:flex-initial text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none p-0.5 sm:p-1 rounded group"
+              className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-none lg:shrink-0 text-white focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none p-0.5 sm:p-1 rounded group"
             >
               <Image
                 src="/logo-transparent.webp"
@@ -194,14 +194,14 @@ const Header = () => {
                 <span className="font-serif font-extrabold text-base sm:text-xl leading-none tracking-wider text-white group-hover:text-accent transition-colors duration-300">
                   ASSEC
                 </span>
-                <span className="text-[8.5px] sm:text-[10.5px] lg:text-[10px] xl:text-[11px] font-sans font-bold uppercase tracking-wide text-accent mt-0.5 block leading-tight line-clamp-2 lg:line-clamp-none lg:whitespace-nowrap">
+                <span className="text-[8.5px] sm:text-[10.5px] lg:text-[9.5px] xl:text-[10px] font-sans font-bold uppercase tracking-wide lg:tracking-normal text-accent mt-0.5 block leading-tight line-clamp-2 lg:line-clamp-none lg:whitespace-nowrap">
                   Associação dos Servidores da Segurança do Ceará
                 </span>
               </div>
             </Link>
 
             {/* Desktop Nav + CTA */}
-            <div className="hidden lg:flex items-center gap-4 xl:gap-5 shrink-0">
+            <div className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 shrink-0">
               <nav role="navigation" aria-label="Menu de navegação" className="flex items-center space-x-0.5 xl:space-x-1">
                 {navItems.map((item) => {
                   const isActive = isNavActive(item.href);
@@ -209,7 +209,7 @@ const Header = () => {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`relative px-3 xl:px-3.5 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-colors duration-200 group focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+                      className={`relative px-2 xl:px-2.5 py-2 rounded-md text-[11px] xl:text-xs font-bold uppercase tracking-wider transition-colors duration-200 group focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                         isActive ? "text-accent" : "text-gray-300 hover:text-white"
                       }`}
                     >
@@ -217,7 +217,7 @@ const Header = () => {
                         {item.label}
                       </span>
                       <span
-                        className={`absolute bottom-0 left-3 right-3 h-[2px] bg-accent rounded-full transform transition-transform duration-300 origin-left ${
+                        className={`absolute bottom-0 left-2 xl:left-2.5 right-2 xl:right-2.5 h-[2px] bg-accent rounded-full transform transition-transform duration-300 origin-left ${
                           isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
                         }`}
                       />
@@ -234,7 +234,7 @@ const Header = () => {
                 onClick={() => setSearchOpen(true)}
                 aria-label="Abrir busca global (Ctrl+K)"
                 title="Buscar no portal (Ctrl+K)"
-                className="inline-flex items-center gap-2 h-10 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-slate-200 hover:text-white text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex items-center gap-1.5 h-9 xl:h-10 px-2.5 xl:px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 text-slate-200 hover:text-white text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Search className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden="true" />
                 <span className="hidden xl:inline">Buscar</span>

@@ -202,17 +202,9 @@ export class SearchService {
         category,
       }));
 
-    const [benefits, notices] = await Promise.all([
+    const [allBenefits, allNotices] = await Promise.all([
       this.prisma.benefit.findMany({
-        where: {
-          active: true,
-          OR: [
-            { title: { contains: query, mode: 'insensitive' } },
-            { description: { contains: query, mode: 'insensitive' } },
-            { tag: { contains: query, mode: 'insensitive' } },
-            { location: { contains: query, mode: 'insensitive' } },
-          ],
-        },
+        where: { active: true },
         select: {
           id: true,
           title: true,
@@ -221,17 +213,9 @@ export class SearchService {
           location: true,
         },
         orderBy: { title: 'asc' },
-        take: limit,
       }),
       this.prisma.notice.findMany({
-        where: {
-          active: true,
-          OR: [
-            { title: { contains: query, mode: 'insensitive' } },
-            { summary: { contains: query, mode: 'insensitive' } },
-            { type: { contains: query, mode: 'insensitive' } },
-          ],
-        },
+        where: { active: true },
         select: {
           id: true,
           title: true,
@@ -240,9 +224,28 @@ export class SearchService {
           createdAt: true,
         },
         orderBy: { createdAt: 'desc' },
-        take: limit,
       }),
     ]);
+
+    const benefits = allBenefits
+      .filter((item) => {
+        const haystack = normalizeText(
+          [item.title, item.description, item.tag, item.location ?? ''].join(
+            ' ',
+          ),
+        );
+        return terms.every((term) => haystack.includes(term));
+      })
+      .slice(0, limit);
+
+    const notices = allNotices
+      .filter((item) => {
+        const haystack = normalizeText(
+          [item.title, item.summary ?? '', item.type].join(' '),
+        );
+        return terms.every((term) => haystack.includes(term));
+      })
+      .slice(0, limit);
 
     return {
       query,
