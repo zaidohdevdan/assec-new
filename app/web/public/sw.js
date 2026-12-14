@@ -1,4 +1,4 @@
-const CACHE_NAME = "assec-pwa-cache-v4";
+const CACHE_NAME = "assec-pwa-cache-v5";
 const OFFLINE_URL = "/offline.html";
 
 // Assets to pre-cache during install
@@ -49,7 +49,7 @@ async function staleWhileRevalidate(request) {
       }
       return networkResponse;
     })
-    .catch(() => cachedResponse);
+    .catch(() => cachedResponse || Response.error());
 
   // Return cached version immediately if available, otherwise wait for network
   return cachedResponse || fetchPromise;
@@ -59,17 +59,21 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Never serve cached JS/CSS chunks on localhost / development
-  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+  // Only handle same-origin GET requests; never intercept localhost, /api/, or external domains (e.g., VLibras)
+  if (
+    request.method !== "GET" ||
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/")
+  ) {
     return;
   }
 
   // 1. Navigation requests — network-first, fallback to offline page
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match(OFFLINE_URL);
-      })
+      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error())
     );
     return;
   }
@@ -114,16 +118,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 5. API requests — network-only (never cache)
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(fetch(request));
-    return;
-  }
-
-  // 6. Everything else — network-first, fallback to cache
+  // 5. Everything else (same-origin GET) — network-first, fallback to cache
   event.respondWith(
-    fetch(request).catch(() => {
-      return caches.match(request);
-    })
+    fetch(request).catch(async () => (await caches.match(request)) || Response.error())
   );
 });

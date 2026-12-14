@@ -41,8 +41,11 @@ export function PWAInstallBanner() {
         }
       } else {
         navigator.serviceWorker
-          .register("/sw.js")
-          .then((reg) => console.log("Service Worker registrado com sucesso:", reg.scope))
+          .register("/sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            console.log("Service Worker registrado com sucesso:", reg.scope);
+            reg.update().catch(() => {});
+          })
           .catch((err) => console.error("Erro ao registrar Service Worker:", err));
       }
     }
