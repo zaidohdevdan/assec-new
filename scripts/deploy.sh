@@ -1,17 +1,27 @@
 #!/bin/bash
 # deploy.sh - Script de deploy automatizado para o site assecce.com.br
-# ✅ CORREÇÃO: Lê variáveis do .env em vez de usar valores hardcoded
+# Suporta:
+#   ./scripts/deploy.sh          -> build local seletivo via Git diff
+#   ./scripts/deploy.sh --force  -> rebuild local completo (frontend + backend + nginx)
+#   ./scripts/deploy.sh --pull   -> baixa imagens pré-buildadas do GHCR (ideal para CI/CD em VPS 1 vCPU)
 
-set -e
+set -euo pipefail
 
 FORCE_BUILD=false
+PULL_IMAGES=false
+
 for arg in "$@"; do
-    if [ "$arg" = "--force" ]; then
-        FORCE_BUILD=true
-    fi
+    case "$arg" in
+        --force)
+            FORCE_BUILD=true
+            ;;
+        --pull)
+            PULL_IMAGES=true
+            ;;
+    esac
 done
 
-# ✅ CORREÇÃO: Carrega variáveis do .env
+# Carrega variáveis do .env
 set -a
 source /home/deploy/assecce/.env
 set +a
@@ -25,7 +35,7 @@ echo "🚀 Iniciando deploy..."
 # ============================================
 echo "💾 Backup do banco ${DB_NAME}..."
 mkdir -p /home/deploy/backups
-docker exec assec-postgres-prod pg_dump -U ${DB_USER} ${DB_NAME} | gzip -9 > /home/deploy/backups/assec_$(date +%Y%m%d_%H%M).sql.gz
+docker exec assec-postgres-prod pg_dump -U "${DB_USER}" "${DB_NAME}" | gzip -9 > "/home/deploy/backups/assec_$(date +%Y%m%d_%H%M).sql.gz"
 find /home/deploy/backups -name "assec_*.sql.gz" -mtime +2 -delete
 
 # ============================================
@@ -42,8 +52,8 @@ if [ -d .git ]; then
     git reset --hard origin/main
     AFTER=$(git rev-parse HEAD)
 
-    if [ "$BEFORE" = "$AFTER" ] && [ "$FORCE_BUILD" = "false" ]; then
-        echo "⚠️ Nenhuma alteração no Git. Saindo... (use --force para rebuildar mesmo assim)"
+    if [ "$BEFORE" = "$AFTER" ] && [ "$FORCE_BUILD" = "false" ] && [ "$PULL_IMAGES" = "false" ]; then
+        echo "⚠️ Nenhuma alteração no Git. Saindo... (use --force para rebuildar ou --pull para baixar do GHCR)"
         exit 0
     fi
 
@@ -52,10 +62,16 @@ if [ -d .git ]; then
     fi
 
     if [ "$FORCE_BUILD" = "true" ]; then
-        echo "⚙️ Modo --force ativado: rebuildando frontend e backend."
+        echo "⚙️ Modo --force ativado: atualizando frontend, backend e nginx."
         BUILD_FRONTEND=true
         BUILD_BACKEND=true
         RELOAD_NGINX=true
+    elif [ "$PULL_IMAGES" = "true" ]; then
+        BUILD_FRONTEND=true
+        BUILD_BACKEND=true
+        if [ "$BEFORE" != "$AFTER" ] && git diff --name-only "$BEFORE" "$AFTER" | grep -qE '^nginx/'; then
+            RELOAD_NGINX=true
+        fi
     else
         CHANGED_FILES=$(git diff --name-only "$BEFORE" "$AFTER")
         if echo "$CHANGED_FILES" | grep -qE '^(app/web/|docker-compose\.yml$)'; then
@@ -75,24 +91,40 @@ else
 fi
 
 # ============================================
-# BUILD E DEPLOY SEQUENCIAIS (1 POR VEZ)
+# PULL DO GHCR OU BUILD LOCAL SEQUENCIAL
 # ============================================
-if [ "$BUILD_FRONTEND" = "true" ]; then
-    echo "🐳 [1/2] Fazendo build do frontend..."
-    docker compose build --no-cache frontend
+if [ "$PULL_IMAGES" = "true" ]; then
+    echo "📦 Baixando imagens pré-buildadas do GHCR..."
+    docker compose pull frontend backend
+
+    echo "🗄️ Aplicando migrations pendentes do Prisma (idempotente)..."
+    docker compose run --rm --no-deps backend npx prisma migrate deploy
+
     echo "🔄 Atualizando container do frontend..."
     docker compose up -d --no-deps frontend
-else
-    echo "⏭️ Frontend sem alterações — build pulado."
-fi
 
-if [ "$BUILD_BACKEND" = "true" ]; then
-    echo "🐳 [2/2] Fazendo build do backend..."
-    docker compose build --no-cache backend
     echo "🔄 Atualizando container do backend..."
     docker compose up -d --no-deps backend
 else
-    echo "⏭️ Backend sem alterações — build pulado."
+    if [ "$BUILD_FRONTEND" = "true" ]; then
+        echo "🐳 [1/2] Fazendo build do frontend..."
+        docker compose build --no-cache frontend
+        echo "🔄 Atualizando container do frontend..."
+        docker compose up -d --no-deps frontend
+    else
+        echo "⏭️ Frontend sem alterações — build pulado."
+    fi
+
+    if [ "$BUILD_BACKEND" = "true" ]; then
+        echo "🐳 [2/2] Fazendo build do backend..."
+        docker compose build --no-cache backend
+        echo "🗄️ Aplicando migrations pendentes do Prisma..."
+        docker compose run --rm --no-deps backend npx prisma migrate deploy
+        echo "🔄 Atualizando container do backend..."
+        docker compose up -d --no-deps backend
+    else
+        echo "⏭️ Backend sem alterações — build pulado."
+    fi
 fi
 
 if [ "$RELOAD_NGINX" = "true" ]; then
@@ -101,7 +133,7 @@ if [ "$RELOAD_NGINX" = "true" ]; then
 fi
 
 echo "🚀 Garantindo todos os serviços ativos..."
-docker compose up -d
+docker compose up -d --no-build
 
 # ============================================
 # HEALTH CHECK
@@ -109,7 +141,6 @@ docker compose up -d
 echo "⏳ Aguardando serviços iniciarem..."
 sleep 15
 
-# Verifica se todos os containers estão rodando
 SERVICES=("assec-postgres-prod" "assec-backend-prod" "assec-frontend-prod" "assec-nginx-prod")
 for service in "${SERVICES[@]}"; do
     if ! docker ps --format '{{.Names}}' | grep -q "^${service}$"; then
@@ -118,14 +149,34 @@ for service in "${SERVICES[@]}"; do
     fi
 done
 
-# Verifica endpoint de health
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" https://assecce.com.br/health || echo "000")
-if [ "$HTTP_CODE" != "200" ]; then
-    echo "⚠️ Health check retornou HTTP $HTTP_CODE"
-    echo "📋 Logs do backend:"
-    docker logs --tail 50 assec-backend-prod
+check_endpoint() {
+    local label="$1"
+    local url="$2"
+    local attempts=10
+    local code="000"
+
+    for i in $(seq 1 "$attempts"); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 8 "$url" || echo "000")
+        if [ "$code" = "200" ]; then
+            echo "✅ ${label} (${url}) -> HTTP 200"
+            return 0
+        fi
+        echo "⏳ [${i}/${attempts}] ${label} retornou HTTP ${code}; aguardando 3s..."
+        sleep 3
+    done
+
+    echo "❌ Smoke test falhou em ${label} (${url}) — último HTTP ${code}"
+    echo "📋 Logs recentes do backend:"
+    docker logs --tail 40 assec-backend-prod || true
+    echo "📋 Logs recentes do frontend:"
+    docker logs --tail 40 assec-frontend-prod || true
     exit 1
-fi
+}
+
+check_endpoint "Nginx /health" "https://assecce.com.br/health"
+check_endpoint "Frontend SSR (/)" "https://assecce.com.br/"
+check_endpoint "Backend + DB (/api/benefits)" "https://assecce.com.br/api/benefits"
+check_endpoint "Backend + DB (/api/notices)" "https://assecce.com.br/api/notices"
 
 # ============================================
 # LIMPEZA (sem tocar em volumes de dados)
@@ -134,7 +185,9 @@ echo "🧹 Limpando containers parados, imagens antigas e cache de build..."
 docker container prune -f
 docker image prune -f
 docker image prune -af --filter "until=24h"
-docker builder prune -af
+if [ "$PULL_IMAGES" = "false" ]; then
+    docker builder prune -af
+fi
 docker network prune -f
 
 echo "📊 Uso de disco após limpeza:"

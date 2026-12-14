@@ -5,7 +5,6 @@ import {
   Body,
   Param,
   Ip,
-  UsePipes,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -19,7 +18,7 @@ const preRegisterSchema = z.object({
     .string()
     .min(11, 'CPF inválido')
     .max(14, 'CPF inválido')
-    .regex(/^[\d.\-]+$/, 'CPF inválido'),
+    .regex(/^[\d.-]+$/, 'CPF inválido'),
   email: z.string().email('E-mail inválido').optional().or(z.literal('')),
   telefone: z
     .string()

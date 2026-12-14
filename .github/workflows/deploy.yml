@@ -1,0 +1,163 @@
+name: ASSEC Production Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+        description: 'Testar apenas conexão SSH + login GHCR sem reiniciar containers'
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  FRONTEND_IMAGE: ghcr.io/zaidohdevdan/assec-new-frontend
+  BACKEND_IMAGE: ghcr.io/zaidohdevdan/assec-new-backend
+
+jobs:
+  verify:
+    name: Verify Frontend & Backend
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22.22.2
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+
+      - name: Install & Check Frontend
+        working-directory: app/web
+        run: |
+          npm ci
+          npm run lint
+          npm run type-check
+          npm run build
+
+      - name: Install & Test Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm run lint
+          npx tsc --noEmit
+          npm test
+
+  build-push:
+    name: Build & Push Docker Images (GHCR)
+    needs: verify
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app/web
+          file: ./app/web/Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=/api
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:latest
+            ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build and push Backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:latest
+            ${{ env.BACKEND_IMAGE }}:${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  deploy:
+    name: Deploy to Production VPS
+    needs: [verify, build-push]
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.dry_run) || (needs.verify.result == 'success' && needs.build-push.result == 'success')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Pull GHCR images & restart stack via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          envs: GHCR_USER,GHCR_TOKEN,IMAGE_TAG,DRY_RUN
+          script: |
+            set -euo pipefail
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+            cd /home/deploy/assecce
+            if [ ! -f .env ]; then
+              echo "❌ Arquivo /home/deploy/assecce/.env não encontrado!"
+              exit 1
+            fi
+
+            if [ "$DRY_RUN" = "true" ]; then
+              docker compose version
+              docker ps --format 'table {{.Names}}\t{{.Status}}'
+              echo "✅ Dry-run concluído: SSH, .env, Docker e login GHCR validados!"
+              exit 0
+            fi
+
+            git fetch origin main
+            git checkout origin/main -- scripts/deploy.sh
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh --pull
+
+      - name: External Smoke Test (HTTPS)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          set -euo pipefail
+          for endpoint in \
+            "https://assecce.com.br/health" \
+            "https://assecce.com.br/" \
+            "https://assecce.com.br/api/benefits" \
+            "https://assecce.com.br/api/notices"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 15 --retry 3 --retry-delay 2 "$endpoint")
+            echo "$endpoint -> HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "❌ Smoke test externo falhou em $endpoint (HTTP $code)"
+              exit 1
+            fi
+          done
+          echo "✅ Todos os endpoints públicos responderam HTTP 200!"

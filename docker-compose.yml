@@ -34,6 +34,7 @@ services:
     restart: unless-stopped
 
   backend:
+    image: ghcr.io/zaidohdevdan/assec-new-backend:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -64,6 +65,7 @@ services:
     restart: unless-stopped
 
   frontend:
+    image: ghcr.io/zaidohdevdan/assec-new-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./app/web
       dockerfile: Dockerfile
