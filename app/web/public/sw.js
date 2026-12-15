@@ -1,4 +1,4 @@
-const CACHE_NAME = "assec-pwa-cache-v5";
+const CACHE_NAME = "assec-pwa-cache-v6";
 const OFFLINE_URL = "/offline.html";
 
 // Assets to pre-cache during install
@@ -121,5 +121,52 @@ self.addEventListener("fetch", (event) => {
   // 5. Everything else (same-origin GET) — network-first, fallback to cache
   event.respondWith(
     fetch(request).catch(async () => (await caches.match(request)) || Response.error())
+  );
+});
+
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+
+  let data = { title: "ASSEC Ceará", body: "Você tem uma nova atualização no portal.", url: "/portal" };
+  try {
+    const parsed = event.data.json();
+    data = {
+      title: typeof parsed?.title === "string" ? parsed.title : data.title,
+      body: typeof parsed?.body === "string" ? parsed.body : data.body,
+      url: typeof parsed?.url === "string" && /^\/(?!\/)/.test(parsed.url) ? parsed.url : "/portal",
+    };
+  } catch {
+    const text = event.data.text();
+    if (text) data.body = text;
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/pwa-icon-192.png",
+      badge: "/pwa-icon-192.png",
+      data: { url: data.url },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const rawUrl = event.notification?.data?.url;
+  const targetUrl = typeof rawUrl === "string" && /^\/(?!\/)/.test(rawUrl) ? rawUrl : "/portal";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.navigate?.(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
   );
 });

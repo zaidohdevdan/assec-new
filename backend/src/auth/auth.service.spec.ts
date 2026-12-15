@@ -37,6 +37,9 @@ describe('AuthService', () => {
     specialty: null,
     tokenVersion: 0,
     mustChangePassword: false,
+    twoFactorEnabled: false,
+    twoFactorSecret: null,
+    twoFactorRecoveryCodes: [],
   };
 
   beforeEach(async () => {
@@ -118,6 +121,7 @@ describe('AuthService', () => {
         specialty: null,
         tokenVersion: 0,
         mustChangePassword: false,
+        twoFactorEnabled: false,
       });
       expect(result).not.toHaveProperty('password');
     });
@@ -178,6 +182,7 @@ describe('AuthService', () => {
         email: 'dan@gmail.com',
         sub: 'user-uuid-1',
         role: 'USER',
+        purpose: 'session',
         tokenVersion: 0,
       });
       expect(result).toEqual({

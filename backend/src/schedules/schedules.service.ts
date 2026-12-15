@@ -3,15 +3,18 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PushService } from '../push/push.service';
 
 @Injectable()
 export class SchedulesService {
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
+    @Optional() private readonly pushService?: PushService,
   ) {}
 
   async create(data: {
@@ -78,6 +81,14 @@ export class SchedulesService {
         'Novo Agendamento Confirmado',
         `O associado ${result.schedule.user.name} agendou um atendimento de ${result.slot.professional.specialty || 'Serviços'} para o dia ${formattedDate} às ${result.slot.time}.`,
       )
+      .catch(() => null);
+
+    await this.pushService
+      ?.sendToUser(result.slot.professionalId, {
+        title: 'Novo Agendamento Confirmado',
+        body: `${result.schedule.user.name} agendou para ${formattedDate} às ${result.slot.time}.`,
+        url: '/portal/agenda',
+      })
       .catch(() => null);
 
     return result.schedule;

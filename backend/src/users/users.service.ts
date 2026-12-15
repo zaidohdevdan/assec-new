@@ -107,6 +107,7 @@ export class UsersService {
         specialty: true,
         tokenVersion: true,
         mustChangePassword: true,
+        twoFactorEnabled: true,
       },
     });
   }
@@ -453,6 +454,68 @@ export class UsersService {
             role: true,
           },
         },
+      },
+    });
+  }
+
+  async enableTwoFactor(
+    userId: string,
+    encryptedSecret: string,
+    recoveryCodeHashes: string[],
+  ) {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorEnabled: true,
+        twoFactorSecret: encryptedSecret,
+        twoFactorRecoveryCodes: recoveryCodeHashes,
+        tokenVersion: { increment: 1 },
+      },
+    });
+    evictAccountCache(userId);
+    const {
+      password: _password,
+      twoFactorSecret: _secret,
+      twoFactorRecoveryCodes: _recovery,
+      ...publicUser
+    } = updated;
+    void _password;
+    void _secret;
+    void _recovery;
+    return publicUser;
+  }
+
+  async disableTwoFactor(userId: string) {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        twoFactorRecoveryCodes: [],
+        tokenVersion: { increment: 1 },
+      },
+    });
+    evictAccountCache(userId);
+    const {
+      password: _password,
+      twoFactorSecret: _secret,
+      twoFactorRecoveryCodes: _recovery,
+      ...publicUser
+    } = updated;
+    void _password;
+    void _secret;
+    void _recovery;
+    return publicUser;
+  }
+
+  async updateTwoFactorRecoveryCodes(
+    userId: string,
+    recoveryCodeHashes: string[],
+  ): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        twoFactorRecoveryCodes: recoveryCodeHashes,
       },
     });
   }

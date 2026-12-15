@@ -95,6 +95,7 @@ export default function NoticesManagementPage() {
   const [fImageUrlInput, setFImageUrlInput] = React.useState("");
   const [fImageMode, setFImageMode] = React.useState<"url" | "upload">("url");
   const [fActive, setFActive] = React.useState(true);
+  const [fSendPush, setFSendPush] = React.useState(false);
 
   // ── Editor (Tiptap) ─────────────────────────────────────────────────────────
   const [editorHtml, setEditorHtml] = React.useState("");
@@ -125,7 +126,7 @@ export default function NoticesManagementPage() {
   const resetForm = () => {
     setFTitle(""); setFSummary(""); setFCategory("Institucional");
     setFTags([]); setFTagInput(""); setFCoverImage("");
-    setFImageUrlInput(""); setFActive(true); setSubmitError(null);
+    setFImageUrlInput(""); setFActive(true); setFSendPush(false); setSubmitError(null);
     setPreviewMode(false);
     setEditorHtml("");
     setDraftRestored(false);
@@ -331,6 +332,7 @@ export default function NoticesManagementPage() {
       tags: fTags,
       coverImage: fCoverImage || null,
       active: fActive,
+      ...(!editingNotice && fActive && fSendPush ? { sendPush: true } : {}),
     };
 
     setFormLoading(true);
@@ -699,12 +701,25 @@ export default function NoticesManagementPage() {
             </div>
 
             {/* ── Form footer ───────────────────────────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-3 border-t border-border">
-              <p className="text-xs text-text-muted">
-                {fActive
-                  ? "✅ Este comunicado será visível publicamente no portal."
-                  : "📝 Este comunicado ficará como rascunho (não visível no portal)."}
-              </p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-3 border-t border-border">
+              <div className="space-y-1.5">
+                <p className="text-xs text-text-muted">
+                  {fActive
+                    ? "✅ Este comunicado será visível publicamente no portal."
+                    : "📝 Este comunicado ficará como rascunho (não visível no portal)."}
+                </p>
+                {!editingNotice && fActive && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-primary cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={fSendPush}
+                      onChange={(e) => setFSendPush(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-accent"
+                    />
+                    <span>Notificar associados via Push ao publicar</span>
+                  </label>
+                )}
+              </div>
               <div className="flex gap-3">
                 {editingNotice && (
                   <Button

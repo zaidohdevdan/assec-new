@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { RolesGuard } from './roles.guard';
 import { LoginThrottleService } from './login-throttle.service';
+import { TwoFactorService } from './two-factor.service';
 import { UsersModule } from '../users/users.module';
 import { MailModule } from '../mail/mail.module';
 import { JwtModule } from '@nestjs/jwt';
@@ -27,7 +28,13 @@ import { JwtModule } from '@nestjs/jwt';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthGuard, RolesGuard, LoginThrottleService],
-  exports: [AuthService, AuthGuard, RolesGuard],
+  providers: [
+    AuthService,
+    AuthGuard,
+    RolesGuard,
+    LoginThrottleService,
+    TwoFactorService,
+  ],
+  exports: [AuthService, AuthGuard, RolesGuard, TwoFactorService],
 })
 export class AuthModule {}

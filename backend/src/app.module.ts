@@ -20,6 +20,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { SearchModule } from './search/search.module';
 import { StorageModule } from './storage/storage.module';
 import { DependentsModule } from './dependents/dependents.module';
+import { PushModule } from './push/push.module';
 import { CsrfGuard } from './auth/csrf.guard';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
@@ -28,6 +29,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     StorageModule,
+    PushModule,
     UsersModule,
     AuthModule,
     ContactModule,

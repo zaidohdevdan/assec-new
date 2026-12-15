@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateNoticeDto, UpdateNoticeDto } from './notices.dto';
 
@@ -8,6 +9,7 @@ export class NoticesService {
   constructor(
     private prisma: PrismaService,
     @Optional() private readonly storage?: StorageService,
+    @Optional() private readonly pushService?: PushService,
   ) {}
 
   async create(dto: CreateNoticeDto) {
@@ -16,7 +18,7 @@ export class NoticesService {
         ? await this.storage.persistIfDataUrl(dto.coverImage, 'notices')
         : (dto.coverImage ?? null);
 
-    return this.prisma.notice.create({
+    const created = await this.prisma.notice.create({
       data: {
         title: dto.title,
         summary: dto.summary ?? null,
@@ -27,6 +29,18 @@ export class NoticesService {
         active: dto.active ?? true,
       },
     });
+
+    if (created.active && dto.sendPush && this.pushService) {
+      await this.pushService
+        .broadcastToAll({
+          title: 'Nova Notícia ASSEC',
+          body: created.title,
+          url: `/noticias/${created.id}`,
+        })
+        .catch(() => {});
+    }
+
+    return created;
   }
 
   async findAll() {

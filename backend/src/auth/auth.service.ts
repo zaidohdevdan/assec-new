@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from '../mail/mail.service';
+import { TwoFactorService } from './two-factor.service';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { User } from '@prisma/client';
@@ -22,6 +23,18 @@ interface PasswordResetTokenPayload {
   sub?: string;
   tv?: number;
   ph?: string;
+}
+
+interface TwoFactorChallengePayload {
+  purpose?: string;
+  sub?: string;
+  tv?: number;
+}
+
+interface TwoFactorSetupPayload {
+  purpose?: string;
+  sub?: string;
+  encSecret?: string;
 }
 
 // Hash used to burn the same CPU time when the e-mail does not exist, so the
@@ -39,6 +52,7 @@ export class AuthService {
     private jwtService: JwtService,
     @Optional() private configService?: ConfigService,
     @Optional() private mailService?: MailService,
+    @Optional() private twoFactorService?: TwoFactorService,
   ) {}
 
   private passwordFingerprint(passwordHash: string): string {
@@ -57,7 +71,10 @@ export class AuthService {
   async validateUser(
     email: string,
     pass: string,
-  ): Promise<Omit<User, 'password'> | null> {
+  ): Promise<Omit<
+    User,
+    'password' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'
+  > | null> {
     const user = await this.usersService.findByEmail(email);
 
     // Always run bcrypt, even when the user does not exist.
@@ -74,14 +91,25 @@ export class AuthService {
 
     const result: Partial<User> = { ...user };
     delete result.password;
-    return result as Omit<User, 'password'>;
+    delete result.twoFactorSecret;
+    delete result.twoFactorRecoveryCodes;
+    return result as Omit<
+      User,
+      'password' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'
+    >;
   }
 
-  login(user: Omit<User, 'password'>) {
+  login<
+    TUser extends Omit<
+      User,
+      'password' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'
+    >,
+  >(user: TUser) {
     const payload = {
       email: user.email,
       sub: user.id,
       role: user.role,
+      purpose: 'session',
       tokenVersion: (user as { tokenVersion?: number }).tokenVersion ?? 0,
     };
     return {
@@ -210,5 +238,139 @@ export class AuthService {
       // Token already expired or invalid — nothing to revoke
     }
     return null;
+  }
+
+  issueTwoFactorChallenge(user: { id: string; tokenVersion?: number }): string {
+    return this.jwtService.sign(
+      {
+        purpose: '2fa-login',
+        sub: user.id,
+        tv: user.tokenVersion ?? 0,
+      },
+      { expiresIn: '5m', algorithm: 'HS256' },
+    );
+  }
+
+  async verifyTwoFactorChallenge(
+    challengeToken: string,
+    code: string,
+  ): Promise<{
+    user: Omit<User, 'password' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'>;
+    usedRecoveryCode: boolean;
+  }> {
+    if (!this.twoFactorService) {
+      throw new UnauthorizedException('Serviço 2FA indisponível.');
+    }
+
+    let payload: TwoFactorChallengePayload;
+    try {
+      payload = this.jwtService.verify<TwoFactorChallengePayload>(
+        challengeToken,
+        { algorithms: ['HS256'] },
+      );
+    } catch {
+      throw new UnauthorizedException(
+        'Desafio de verificação expirado ou inválido. Faça login novamente.',
+      );
+    }
+
+    if (
+      payload?.purpose !== '2fa-login' ||
+      typeof payload.sub !== 'string' ||
+      typeof payload.tv !== 'number'
+    ) {
+      throw new UnauthorizedException(
+        'Desafio de verificação inválido. Faça login novamente.',
+      );
+    }
+
+    const rawUser = await this.usersService.findRawById(payload.sub);
+    if (
+      !rawUser ||
+      rawUser.status !== 'Ativo' ||
+      rawUser.tokenVersion !== payload.tv ||
+      !rawUser.twoFactorEnabled ||
+      !rawUser.twoFactorSecret
+    ) {
+      throw new UnauthorizedException(
+        'Sessão de verificação inválida ou expirada. Faça login novamente.',
+      );
+    }
+
+    const plainSecret = this.twoFactorService.decryptSecret(
+      rawUser.twoFactorSecret,
+    );
+    const totpValid = this.twoFactorService.verifyTotp(
+      plainSecret,
+      code,
+      rawUser.id,
+    );
+
+    let usedRecoveryCode = false;
+    if (!totpValid) {
+      const recoveryMatch = this.twoFactorService.matchRecoveryCode(
+        rawUser.id,
+        code,
+        rawUser.twoFactorRecoveryCodes ?? [],
+      );
+      if (!recoveryMatch.matched) {
+        throw new UnauthorizedException(
+          'Código de verificação ou código de recuperação inválido.',
+        );
+      }
+      usedRecoveryCode = true;
+      await this.usersService.updateTwoFactorRecoveryCodes(
+        rawUser.id,
+        recoveryMatch.remainingHashes,
+      );
+    }
+
+    const safeUser: Partial<User> = { ...rawUser };
+    delete safeUser.password;
+    delete safeUser.twoFactorSecret;
+    delete safeUser.twoFactorRecoveryCodes;
+
+    return {
+      user: safeUser as Omit<
+        User,
+        'password' | 'twoFactorSecret' | 'twoFactorRecoveryCodes'
+      >,
+      usedRecoveryCode,
+    };
+  }
+
+  createTwoFactorSetupToken(userId: string, encryptedSecret: string): string {
+    return this.jwtService.sign(
+      {
+        purpose: '2fa-setup',
+        sub: userId,
+        encSecret: encryptedSecret,
+      },
+      { expiresIn: '10m', algorithm: 'HS256' },
+    );
+  }
+
+  verifyTwoFactorSetupToken(token: string, expectedUserId: string): string {
+    let payload: TwoFactorSetupPayload;
+    try {
+      payload = this.jwtService.verify<TwoFactorSetupPayload>(token, {
+        algorithms: ['HS256'],
+      });
+    } catch {
+      throw new UnauthorizedException(
+        'Token de configuração 2FA expirado. Gere um novo QR Code.',
+      );
+    }
+
+    if (
+      payload?.purpose !== '2fa-setup' ||
+      payload.sub !== expectedUserId ||
+      typeof payload.encSecret !== 'string' ||
+      !payload.encSecret
+    ) {
+      throw new UnauthorizedException('Token de configuração 2FA inválido.');
+    }
+
+    return payload.encSecret;
   }
 }

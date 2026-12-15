@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { DependentStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import { StorageService } from '../storage/storage.service';
 import { UploadThrottleService } from '../storage/upload-throttle.service';
 import {
@@ -33,6 +34,7 @@ export class DependentsService {
     private readonly prisma: PrismaService,
     @Optional() private readonly storage?: StorageService,
     @Optional() private readonly uploadThrottle?: UploadThrottleService,
+    @Optional() private readonly pushService?: PushService,
   ) {}
 
   async findMine(userId: string) {
@@ -349,6 +351,20 @@ export class DependentsService {
     } catch {
       // Notifications must never break the review transaction
     }
+
+    await this.pushService
+      ?.sendToUser(existing.userId, {
+        title:
+          nextStatus === DependentStatus.APROVADO
+            ? 'Dependente aprovado'
+            : 'Cadastro de dependente rejeitado',
+        body:
+          nextStatus === DependentStatus.APROVADO
+            ? `${existing.name} já está ativo(a) em sua Carteira Digital.`
+            : `${existing.name} precisa de ajuste na documentação.`,
+        url: '/portal/dependentes',
+      })
+      .catch(() => {});
 
     return updated;
   }

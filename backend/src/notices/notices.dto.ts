@@ -6,6 +6,7 @@ export class CreateNoticeDto {
   tags?: string[];
   coverImage?: string;
   active?: boolean;
+  sendPush?: boolean;
 }
 
 export class UpdateNoticeDto {
@@ -16,4 +17,5 @@ export class UpdateNoticeDto {
   tags?: string[];
   coverImage?: string;
   active?: boolean;
+  sendPush?: boolean;
 }

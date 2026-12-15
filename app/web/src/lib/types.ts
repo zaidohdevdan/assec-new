@@ -17,6 +17,7 @@ export interface User {
   specialty: string | null;
   tokenVersion?: number;
   mustChangePassword?: boolean;
+  twoFactorEnabled?: boolean;
 }
 
 export interface Notification {

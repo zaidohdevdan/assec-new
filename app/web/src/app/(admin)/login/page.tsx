@@ -10,7 +10,7 @@ import * as z from "zod";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 const loginSchema = z.object({
@@ -26,6 +26,8 @@ export default function LoginPage() {
   const [loading, setLoading] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [capsLockOn, setCapsLockOn] = React.useState(false);
+  const [challengeToken, setChallengeToken] = React.useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = React.useState("");
 
   const passwordInputId = React.useId();
   const passwordErrorId = `${passwordInputId}-error`;
@@ -107,6 +109,12 @@ export default function LoginPage() {
           // ignore storage errors
         }
 
+        if (body.requiresTwoFactor && body.challengeToken) {
+          setChallengeToken(body.challengeToken);
+          setTwoFactorCode("");
+          return;
+        }
+
         if (body.user?.mustChangePassword) {
           router.push("/portal/perfil");
           return;
@@ -121,6 +129,51 @@ export default function LoginPage() {
       } else {
         const errBody = await res.json().catch(() => ({}));
         setError(errBody?.message ?? "E-mail ou senha incorretos.");
+      }
+    } catch {
+      setError("Erro de conexão. Verifique se o servidor do backend está ativo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTwoFactorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!challengeToken || !twoFactorCode.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch("/auth/login/2fa", {
+        method: "POST",
+        body: JSON.stringify({
+          challengeToken,
+          code: twoFactorCode.trim(),
+        }),
+      });
+
+      if (res.ok) {
+        const body = await res.json();
+        try {
+          localStorage.removeItem("user");
+          localStorage.removeItem("token");
+        } catch {
+          // ignore
+        }
+
+        if (body.user?.mustChangePassword) {
+          router.push("/portal/perfil");
+          return;
+        }
+
+        const userRole = body.user?.role ?? "USER";
+        if (userRole === "ADMIN") {
+          router.push("/dashboard");
+        } else {
+          router.push("/portal");
+        }
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        setError(errBody?.message ?? "Código de verificação inválido.");
       }
     } catch {
       setError("Erro de conexão. Verifique se o servidor do backend está ativo.");
@@ -219,6 +272,49 @@ export default function LoginPage() {
           </div>
         )}
 
+        {challengeToken ? (
+          <form onSubmit={handleTwoFactorSubmit} className="space-y-4">
+            <div className="p-3.5 rounded-lg bg-[#071A2D]/5 border border-[#071A2D]/15 text-xs text-text-secondary flex items-start gap-2.5">
+              <KeyRound className="h-4 w-4 text-[#9A7B2C] shrink-0 mt-0.5" />
+              <span>
+                Digite o código de 6 dígitos gerado no seu aplicativo
+                autenticador (ou um código de recuperação de emergência).
+              </span>
+            </div>
+
+            <Input
+              label="Código de Verificação (2FA)"
+              value={twoFactorCode}
+              onChange={(e) => setTwoFactorCode(e.target.value)}
+              placeholder="000000 ou XXXX-XXXX"
+              autoComplete="one-time-code"
+              maxLength={16}
+              required
+              className="w-full h-11 font-mono tracking-widest text-center"
+            />
+
+            <div className="flex flex-col gap-2 pt-1">
+              <Button
+                type="submit"
+                loading={loading}
+                className="w-full h-11 bg-[#D4AF37] hover:bg-[#E5C158] text-[#071A2D] font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-[background-color,box-shadow,transform] duration-150 animate-none"
+              >
+                Verificar e Entrar
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChallengeToken(null);
+                  setTwoFactorCode("");
+                  setError(null);
+                }}
+                className="text-xs font-semibold text-text-secondary hover:text-primary py-1.5"
+              >
+                Voltar para e-mail e senha
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             label="E-mail"
@@ -305,6 +401,7 @@ export default function LoginPage() {
             </Button>
           </div>
         </form>
+        )}
 
         {/* Card Footer: Security + Association CTA */}
         <div className="mt-6 pt-5 border-t border-slate-200 space-y-3 text-center">

@@ -59,11 +59,19 @@ export class AuthGuard implements CanActivate {
       email: string;
       role: string;
       tokenVersion?: number;
+      purpose?: string;
     };
     try {
       payload = this.jwtService.verify(token, { algorithms: ['HS256'] });
     } catch {
       throw new UnauthorizedException('Token de sessão inválido ou expirado.');
+    }
+
+    // Reject single-purpose tokens (2fa-login, 2fa-setup, password-reset) used as session cookies
+    if (payload.purpose !== undefined && payload.purpose !== 'session') {
+      throw new UnauthorizedException(
+        'Tipo de token inválido para esta sessão.',
+      );
     }
 
     // 3. Load the CURRENT account state (status + role + tokenVersion) from the database.

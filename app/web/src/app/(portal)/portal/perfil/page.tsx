@@ -12,6 +12,8 @@ import { apiFetch } from "@/lib/api";
 import { User as UserType } from "@/lib/types";
 import { compressImage, uploadImageDataUrl } from "@/lib/image";
 import { usePortalUser } from "../../PortalUserContext";
+import { TwoFactorSettingsCard } from "@/components/portal/TwoFactorSettingsCard";
+import { PushNotificationsCard } from "@/components/portal/PushNotificationsCard";
 
 const profileSchema = z.object({
   name: z.string().optional(),
@@ -464,6 +466,12 @@ export default function PerfilPage() {
           </div>
         </form>
       </Card>
+
+      {/* Two-Factor Authentication (Admin/Leadership) */}
+      <TwoFactorSettingsCard />
+
+      {/* Push Notifications Opt-in */}
+      <PushNotificationsCard />
     </div>
   );
 }
