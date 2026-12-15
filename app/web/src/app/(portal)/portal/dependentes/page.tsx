@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
 import { compressImage } from "@/lib/image";
@@ -27,12 +25,23 @@ import {
   CreditCard,
   FileUp,
   FileText,
-  Clock,
-  XCircle,
   Download,
   Lock,
   ArrowRight,
 } from "lucide-react";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+  PORTAL_DANGER_SOLID_BTN,
+  PORTAL_SELECT_CLS,
+  PORTAL_LABEL_CLS,
+  type StatusBadgeVariant,
+} from "@/components/portal/ui";
 
 const MAX_DEPENDENTS = 10;
 const MAX_DOC_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -61,22 +70,19 @@ const RELATIONSHIP_OPTIONS: DependentRelationship[] = [
 
 const STATUS_BADGES: Record<
   DependentStatus,
-  { label: string; className: string; icon: "clock" | "check" | "x" }
+  { label: string; variant: StatusBadgeVariant }
 > = {
   PENDENTE: {
-    label: "Aguardando Aprovação",
-    className: "bg-amber-100 text-amber-800 border border-amber-200",
-    icon: "clock",
+    label: "Aguardando aprovação",
+    variant: "warning",
   },
   APROVADO: {
-    label: "Aprovado e Ativo",
-    className: "bg-emerald-100 text-emerald-800 border border-emerald-200",
-    icon: "check",
+    label: "Aprovado e ativo",
+    variant: "success",
   },
   REJEITADO: {
     label: "Rejeitado",
-    className: "bg-red-100 text-red-800 border border-red-200",
-    icon: "x",
+    variant: "danger",
   },
 };
 
@@ -386,64 +392,63 @@ export default function DependentesPage() {
   const limitReached = dependents.length >= MAX_DEPENDENTS;
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-none">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary flex items-center gap-2.5">
-            <Users className="h-7 w-7 text-accent-dark shrink-0" />
-            <span>Meus Dependentes</span>
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Cadastre seus familiares enviando a documentação comprobatória para
-            validação e liberação nos convênios da ASSEC.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 self-start sm:self-center">
-          <span className="text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-primary/5 text-primary border border-primary/10">
-            {dependents.length} / {MAX_DEPENDENTS}
-          </span>
-          <Button
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Meus dependentes"
+        description="Cadastre seus familiares enviando a documentação comprobatória para validação e liberação nos convênios da ASSEC."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Meus dependentes" },
+        ]}
+        badge={
+          <StatusBadge
+            label={`${dependents.length} / ${MAX_DEPENDENTS} cadastrados`}
+            variant="info"
+            dot={false}
+          />
+        }
+        actions={
+          <button
+            type="button"
             onClick={openCreateModal}
             disabled={limitReached}
-            className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow border-none disabled:opacity-50"
+            className={PORTAL_PRIMARY_BTN}
           >
-            <Plus className="h-4 w-4 mr-1.5" />
-            Adicionar Dependente
-          </Button>
-        </div>
-      </div>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Adicionar dependente</span>
+          </button>
+        }
+      />
 
       {/* Reviewer Shortcut Banner */}
       {isReviewer && (
-        <Card className="p-4 bg-accent/10 border border-accent/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm text-primary">
-            <ShieldCheck className="h-5 w-5 text-accent-dark shrink-0" />
-            <span>
-              <strong>Perfil de Revisão:</strong> você pode analisar documentos
-              e aprovar dependentes solicitados pelos associados.
-            </span>
-          </div>
-          <Link href="/portal/dependentes/aprovacao">
-            <Button
-              size="sm"
-              className="bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-wider shrink-0"
+        <PortalCard bodyClassName="px-5 py-3.5 bg-[#EFF4FF]/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#111827]">
+              <ShieldCheck className="h-4 w-4 text-[#1D4ED8] shrink-0" />
+              <span>
+                <strong>Perfil de revisão:</strong> você pode analisar documentos
+                e aprovar dependentes solicitados pelos associados.
+              </span>
+            </div>
+            <Link
+              href="/portal/dependentes/aprovacao"
+              className={PORTAL_SECONDARY_BTN}
             >
-              Ir para Aprovações
-              <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-            </Button>
-          </Link>
-        </Card>
+              <span>Ir para aprovações</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </PortalCard>
       )}
 
       {/* Feedback Alerts */}
       {successMsg && (
         <div
           role="alert"
-          className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-700 flex items-center gap-2"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-700 flex items-center gap-2.5"
         >
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -451,103 +456,102 @@ export default function DependentesPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700 flex items-center gap-2.5"
         >
-          <AlertCircle className="h-5 w-5 shrink-0" />
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {/* Privacy & Verification Notice */}
-      <Card className="p-4 bg-primary/5 border border-primary/10 flex items-start gap-3">
-        <ShieldCheck className="h-5 w-5 text-accent-dark shrink-0 mt-0.5" />
-        <p className="text-xs text-text-secondary leading-relaxed">
-          Após o envio da documentação (certidão de nascimento, casamento,
-          união estável ou documento oficial), nossa equipe valida o vínculo.
-          Apenas dependentes aprovados aparecem como autorizados na sua Carteira
-          Digital, sempre sem expor CPF ou data de nascimento publicamente.
-        </p>
-      </Card>
+      <PortalCard bodyClassName="px-5 py-3.5 bg-[#FAFBFD]">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="h-4 w-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+          <p className="text-xs text-[#4B5563] leading-relaxed">
+            Após o envio da documentação (certidão de nascimento, casamento,
+            união estável ou documento oficial), nossa equipe valida o vínculo.
+            Apenas dependentes aprovados aparecem como autorizados na sua
+            Carteira Digital, sempre sem expor CPF ou data de nascimento
+            publicamente.
+          </p>
+        </div>
+      </PortalCard>
 
       {/* Content */}
       {loading ? (
-        <Card className="p-10 flex flex-col items-center justify-center gap-3 text-text-secondary">
-          <Loader2 className="h-8 w-8 animate-spin text-accent-dark" />
-          <span className="text-sm">Carregando dependentes...</span>
-        </Card>
+        <PortalCard>
+          <PortalTableSkeleton rows={4} cols={3} />
+        </PortalCard>
       ) : dependents.length === 0 ? (
-        <Card className="p-8 sm:p-12 text-center space-y-4 border-dashed border-2 border-gray-200">
-          <div className="mx-auto p-3.5 rounded-full bg-accent/10 text-accent-dark w-fit">
-            <Users className="h-9 w-9" />
+        <PortalCard className="border-dashed">
+          <div className="py-10 text-center space-y-3 max-w-md mx-auto">
+            <div className="mx-auto h-11 w-11 rounded-xl bg-[#EFF4FF] text-[#1D4ED8] flex items-center justify-center">
+              <Users className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-semibold text-base text-[#111827]">
+                Nenhum dependente cadastrado
+              </h2>
+              <p className="text-xs sm:text-sm text-[#6B7280]">
+                Cadastre seus familiares anexando um comprovante para estender
+                os descontos em saúde, educação, pousadas e convênios.
+              </p>
+            </div>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className={PORTAL_PRIMARY_BTN}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Cadastrar primeiro dependente</span>
+              </button>
+            </div>
           </div>
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <h2 className="font-serif font-bold text-lg text-primary">
-              Nenhum dependente cadastrado
-            </h2>
-            <p className="text-xs sm:text-sm text-text-secondary">
-              Cadastre seus familiares anexando um comprovante para estender os
-              descontos em saúde, educação, pousadas e convênios.
-            </p>
-          </div>
-          <Button
-            onClick={openCreateModal}
-            className="bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-widest px-5 py-2.5"
-          >
-            <Plus className="h-4 w-4 mr-1.5" />
-            Cadastrar Primeiro Dependente
-          </Button>
-        </Card>
+        </PortalCard>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {dependents.map((dep) => {
             const badge = STATUS_BADGES[dep.status] ?? STATUS_BADGES.PENDENTE;
             return (
-              <Card
+              <PortalCard
                 key={dep.id}
-                className="p-5 flex flex-col justify-between gap-4 border border-gray-200/80 shadow-sm hover:shadow-md transition-shadow"
+                bodyClassName="p-5 flex flex-col justify-between gap-4 h-full"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-accent/15 text-primary border border-accent/30 mb-1.5">
-                        {RELATIONSHIP_LABELS[dep.relationship] ??
-                          dep.relationship}
-                      </span>
-                      <h3 className="font-serif font-bold text-base sm:text-lg text-primary truncate">
+                      <StatusBadge
+                        label={
+                          RELATIONSHIP_LABELS[dep.relationship] ??
+                          dep.relationship
+                        }
+                        variant="info"
+                        dot={false}
+                        className="mb-1.5"
+                      />
+                      <h3 className="font-semibold text-base text-[#111827] truncate">
                         {dep.name}
                       </h3>
                     </div>
 
-                    <span
-                      className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${badge.className}`}
-                    >
-                      {badge.icon === "clock" && (
-                        <Clock className="h-3 w-3 shrink-0" />
-                      )}
-                      {badge.icon === "check" && (
-                        <CheckCircle2 className="h-3 w-3 shrink-0" />
-                      )}
-                      {badge.icon === "x" && (
-                        <XCircle className="h-3 w-3 shrink-0" />
-                      )}
-                      {badge.label}
-                    </span>
+                    <StatusBadge label={badge.label} variant={badge.variant} />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100 text-xs">
-                    <div className="flex items-center gap-1.5 text-text-secondary">
-                      <Calendar className="h-3.5 w-3.5 text-text-muted shrink-0" />
+                  <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-[#F0F1F6] text-xs text-[#4B5563]">
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
                       <span>{formatBirthDateDisplay(dep.birthDate)}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-text-secondary font-mono">
-                      <CreditCard className="h-3.5 w-3.5 text-text-muted shrink-0" />
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <CreditCard className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
                       <span>{maskCpfDisplay(dep.cpf)}</span>
                     </div>
                   </div>
 
                   {dep.status === "REJEITADO" && dep.reviewNotes && (
-                    <div className="p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
-                      <p className="font-bold uppercase tracking-wider text-[10px]">
+                    <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-0.5">
+                      <p className="font-semibold text-[11px]">
                         Motivo da rejeição:
                       </p>
                       <p>{dep.reviewNotes}</p>
@@ -555,7 +559,7 @@ export default function DependentesPage() {
                   )}
 
                   {dep.status === "APROVADO" && (
-                    <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
                       <Lock className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         Cadastro validado e bloqueado para edição direta.
@@ -564,52 +568,48 @@ export default function DependentesPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#F0F1F6]">
                   {dep.documentKey && (
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
                       disabled={downloadingId === dep.id}
                       onClick={() => handleDownloadDocument(dep)}
-                      className="text-xs font-semibold"
+                      className={PORTAL_SECONDARY_BTN}
                     >
                       {downloadingId === dep.id ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Download className="h-3.5 w-3.5 mr-1.5" />
+                        <Download className="h-3.5 w-3.5" />
                       )}
-                      Documento
-                    </Button>
+                      <span>Documento</span>
+                    </button>
                   )}
 
                   {dep.status !== "APROVADO" && (
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
                       onClick={() => openEditModal(dep)}
-                      className="text-xs font-semibold"
+                      className={PORTAL_SECONDARY_BTN}
                     >
-                      <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                      {dep.status === "REJEITADO"
-                        ? "Corrigir e Reenviar"
-                        : "Editar"}
-                    </Button>
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>
+                        {dep.status === "REJEITADO"
+                          ? "Corrigir e reenviar"
+                          : "Editar"}
+                      </span>
+                    </button>
                   )}
 
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
                     onClick={() => setDeleteTarget(dep)}
-                    className="text-xs font-semibold text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                    className={PORTAL_DANGER_BTN}
                   >
-                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                    Remover
-                  </Button>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Remover</span>
+                  </button>
                 </div>
-              </Card>
+              </PortalCard>
             );
           })}
         </div>
@@ -618,47 +618,47 @@ export default function DependentesPage() {
       {/* Modal Adicionar / Editar */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071A2D]/45 backdrop-blur-[2px] p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dependent-modal-title"
         >
-          <Card className="w-full max-w-md bg-white p-6 shadow-2xl space-y-5 relative animate-none my-auto">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="w-full max-w-md bg-white rounded-xl border border-[#E6E8F0] shadow-xl overflow-hidden my-auto">
+            <div className="px-5 py-4 border-b border-[#F0F1F6] flex items-center justify-between">
               <h2
                 id="dependent-modal-title"
-                className="font-serif font-bold text-lg text-primary"
+                className="font-semibold text-base text-[#111827]"
               >
                 {editing
                   ? editing.status === "REJEITADO"
-                    ? "Corrigir e Reenviar Dependente"
-                    : "Editar Dependente"
-                  : "Cadastrar Dependente"}
+                    ? "Corrigir e reenviar dependente"
+                    : "Editar dependente"
+                  : "Cadastrar dependente"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Fechar janela"
-                className="p-1.5 rounded-md text-text-muted hover:text-primary hover:bg-gray-100 transition-colors"
+                className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6FA] transition-colors"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            {formError && (
-              <div
-                role="alert"
-                className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700 flex items-start gap-2"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{formError}</span>
-              </div>
-            )}
+            <form onSubmit={handleSave} className="p-5 space-y-4">
+              {formError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{formError}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleSave} className="space-y-4">
               <Input
                 id="dep-name"
-                label="Nome Completo *"
+                label="Nome completo *"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex: Maria da Silva"
@@ -667,11 +667,8 @@ export default function DependentesPage() {
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5 w-full">
-                  <label
-                    htmlFor="dep-relationship"
-                    className="text-sm font-semibold text-text-primary"
-                  >
+                <div className="flex flex-col w-full">
+                  <label htmlFor="dep-relationship" className={PORTAL_LABEL_CLS}>
                     Parentesco *
                   </label>
                   <select
@@ -680,7 +677,7 @@ export default function DependentesPage() {
                     onChange={(e) =>
                       setRelationship(e.target.value as DependentRelationship)
                     }
-                    className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    className={PORTAL_SELECT_CLS}
                   >
                     {RELATIONSHIP_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -714,10 +711,10 @@ export default function DependentesPage() {
 
               {/* Supporting Document Upload */}
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-text-primary">
-                  Documento Comprobatório {editing ? "(opcional para alterar)" : "*"}
+                <span className="text-xs font-medium text-[#374151]">
+                  Documento comprobatório {editing ? "(opcional para alterar)" : "*"}
                 </span>
-                <p className="text-[11px] text-text-muted leading-snug">
+                <p className="text-xs text-[#6B7280] leading-snug">
                   Certidão de nascimento/casamento ou documento oficial com
                   vínculo (PDF, PNG, JPEG ou WebP — máx. 5 MB).
                 </p>
@@ -734,16 +731,16 @@ export default function DependentesPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={processingFile}
-                  className="w-full rounded-lg border-2 border-dashed border-gray-300 hover:border-accent bg-gray-50 hover:bg-accent/5 p-4 text-center transition-colors flex flex-col items-center gap-1.5"
+                  className="w-full rounded-xl border border-dashed border-[#D8DCE6] hover:border-[#1D4ED8] bg-[#FAFBFD] hover:bg-[#EFF4FF]/40 p-4 text-center transition-colors flex flex-col items-center gap-1.5"
                 >
                   {processingFile ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-accent-dark" />
+                    <Loader2 className="h-5 w-5 animate-spin text-[#1D4ED8]" />
                   ) : documentDataUrl ? (
                     <FileText className="h-5 w-5 text-emerald-600" />
                   ) : (
-                    <FileUp className="h-5 w-5 text-primary" />
+                    <FileUp className="h-5 w-5 text-[#1D4ED8]" />
                   )}
-                  <span className="text-xs font-semibold text-primary">
+                  <span className="text-xs font-medium text-[#111827]">
                     {processingFile
                       ? "Processando arquivo..."
                       : documentLabel || "Clique para selecionar PDF ou imagem"}
@@ -751,83 +748,85 @@ export default function DependentesPage() {
                 </button>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-                <Button
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#F0F1F6]">
+                <button
                   type="button"
-                  variant="outline"
                   onClick={() => setModalOpen(false)}
                   disabled={submitting}
+                  className={PORTAL_SECONDARY_BTN}
                 >
                   Cancelar
-                </Button>
-                <Button
+                </button>
+                <button
                   type="submit"
                   disabled={submitting || processingFile}
-                  className="bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-widest"
+                  className={PORTAL_PRIMARY_BTN}
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                      Enviando...
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Enviando...</span>
                     </>
                   ) : editing ? (
-                    "Reenviar para Análise"
+                    "Reenviar para análise"
                   ) : (
-                    "Enviar Cadastro"
+                    "Enviar cadastro"
                   )}
-                </Button>
+                </button>
               </div>
             </form>
-          </Card>
+          </div>
         </div>
       )}
 
       {/* Modal Confirmar Exclusão */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071A2D]/45 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-dependent-title"
         >
-          <Card className="w-full max-w-sm bg-white p-6 shadow-2xl space-y-4">
-            <h2
-              id="delete-dependent-title"
-              className="font-serif font-bold text-lg text-primary"
-            >
-              Remover Dependente
-            </h2>
-            <p className="text-sm text-text-secondary leading-relaxed">
-              Deseja realmente remover{" "}
-              <strong className="text-primary">{deleteTarget.name}</strong> e
-              seu documento comprobatório? Esta ação não pode ser desfeita.
-            </p>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
+          <div className="w-full max-w-sm bg-white rounded-xl border border-[#E6E8F0] shadow-xl overflow-hidden">
+            <div className="p-5 space-y-2">
+              <h2
+                id="delete-dependent-title"
+                className="font-semibold text-base text-[#111827]"
+              >
+                Remover dependente
+              </h2>
+              <p className="text-sm text-[#4B5563] leading-relaxed">
+                Deseja realmente remover{" "}
+                <strong className="text-[#111827]">{deleteTarget.name}</strong> e
+                seu documento comprobatório? Esta ação não pode ser desfeita.
+              </p>
+            </div>
+            <div className="px-5 py-3.5 bg-[#FAFBFD] border-t border-[#F0F1F6] flex justify-end gap-2.5">
+              <button
                 type="button"
-                variant="outline"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
+                className={PORTAL_SECONDARY_BTN}
               >
                 Cancelar
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleting}
-                className="bg-red-600 text-white hover:bg-red-700 font-bold text-xs uppercase tracking-widest"
+                className={PORTAL_DANGER_SOLID_BTN}
               >
                 {deleting ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                    Removendo...
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Removendo...</span>
                   </>
                 ) : (
                   "Remover"
                 )}
-              </Button>
+              </button>
             </div>
-          </Card>
+          </div>
         </div>
       )}
     </div>

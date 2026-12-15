@@ -4,16 +4,36 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, Camera, ShieldCheck, AlertCircle, Save, Loader2, Lock } from "lucide-react";
+import {
+  User,
+  Camera,
+  ShieldCheck,
+  AlertCircle,
+  Save,
+  Loader2,
+  Lock,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  Circle,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType } from "@/lib/types";
 import { compressImage, uploadImageDataUrl } from "@/lib/image";
 import { usePortalUser } from "../../PortalUserContext";
 import { TwoFactorSettingsCard } from "@/components/portal/TwoFactorSettingsCard";
 import { PushNotificationsCard } from "@/components/portal/PushNotificationsCard";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_LABEL_CLS,
+} from "@/components/portal/ui";
 
 const profileSchema = z.object({
   name: z.string().optional(),
@@ -40,6 +60,7 @@ export default function PerfilPage() {
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
   const [pwdSubmitting, setPwdSubmitting] = React.useState(false);
   const [pwdSuccessMsg, setPwdSuccessMsg] = React.useState<string | null>(null);
   const [pwdErrorMsg, setPwdErrorMsg] = React.useState<string | null>(null);
@@ -217,86 +238,138 @@ export default function PerfilPage() {
     }
   };
 
+  const passwordChecks = [
+    { label: "Mínimo de 10 caracteres", met: newPassword.length >= 10 },
+    { label: "Máximo de 128 caracteres", met: newPassword.length > 0 && newPassword.length <= 128 },
+    { label: "Uma letra maiúscula", met: /[A-Z]/.test(newPassword) },
+    { label: "Uma letra minúscula", met: /[a-z]/.test(newPassword) },
+    { label: "Um número", met: /\d/.test(newPassword) },
+    {
+      label: "Confirmação idêntica",
+      met: newPassword.length > 0 && newPassword === confirmPassword,
+    },
+  ];
+
   if (loading) {
     return (
-      <div className="flex justify-center items-center py-20 text-sm text-text-secondary">
-        <Loader2 className="h-6 w-6 animate-spin text-accent mr-2" />
-        Carregando dados do perfil...
+      <div className="max-w-4xl mx-auto space-y-6">
+        <PortalPageHeader
+          title="Meu perfil"
+          description="Gerencie seus dados pessoais, segurança de acesso e preferências de notificação."
+          breadcrumbs={[
+            { label: "Portal", href: "/portal" },
+            { label: "Meu perfil" },
+          ]}
+        />
+        <PortalCard>
+          <PortalTableSkeleton rows={5} cols={2} />
+        </PortalCard>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-none">
-      {/* Top Header */}
-      <div>
-        <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-          Meu Perfil
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Gerencie seus dados pessoais, informações de afiliação e altere sua foto de perfil.
-        </p>
-      </div>
+    <div className="max-w-4xl mx-auto space-y-6">
+      <PortalPageHeader
+        title="Meu perfil"
+        description="Gerencie seus dados pessoais, foto de exibição, senha e recursos de segurança da conta."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Meu perfil" },
+        ]}
+      />
 
       {user?.mustChangePassword && (
         <div
-          className="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r text-sm text-amber-900 flex items-start gap-3 shadow-sm"
+          className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900 flex items-start gap-3"
           role="alert"
         >
           <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
           <div>
-            <p className="font-bold">Troca de senha obrigatória</p>
-            <p className="text-xs mt-0.5">
-              Sua senha foi redefinida pela administração da ASSEC. Por segurança, defina uma nova senha pessoal na seção <strong>Segurança e Senha</strong> abaixo para continuar navegando no portal.
+            <p className="font-semibold">Troca de senha obrigatória</p>
+            <p className="text-xs mt-0.5 leading-relaxed">
+              Sua senha foi redefinida pela administração da ASSEC. Por
+              segurança, defina uma nova senha pessoal na seção{" "}
+              <strong>Alterar senha</strong> abaixo para continuar navegando no
+              portal.
             </p>
           </div>
         </div>
       )}
 
-      <Card className="p-6 sm:p-8">
+      {/* Card 1: Personal Info */}
+      <PortalCard
+        title="Informações pessoais"
+        description="Atualize sua foto de perfil e nome de exibição no portal"
+        icon={<User className="h-4 w-4 text-[#1D4ED8]" />}
+      >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {successMsg && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-700 flex items-center gap-2" role="alert">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
+            <div
+              className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
+              role="alert"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {submitError && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded text-sm text-red-700 flex items-center gap-2" role="alert">
-              <AlertCircle className="h-5 w-5 shrink-0" />
+            <div
+              className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2"
+              role="alert"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{submitError}</span>
             </div>
           )}
 
-          {/* Photo Edit Section */}
-          <div className="flex flex-col items-center gap-3 border-b border-gray-100 pb-6">
-            <div className="relative group">
-              <div className="h-28 w-28 rounded-full border-2 border-accent bg-slate-100 overflow-hidden flex items-center justify-center shadow-md">
-                {photoBase64 ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={photoBase64}
-                    alt={user?.name || "Foto de perfil"}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <User className="h-14 w-14 text-text-muted" />
+          {/* Avatar Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#F0F1F6]">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="relative group shrink-0">
+                <div className="h-16 w-16 rounded-full border border-[#D8DCE6] bg-[#F5F6FA] overflow-hidden flex items-center justify-center">
+                  {photoBase64 ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={photoBase64}
+                      alt={user?.name || "Foto de perfil"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-7 w-7 text-[#9CA3AF]" />
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={triggerFileInput}
+                  className="absolute inset-0 bg-black/45 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none"
+                  aria-label="Alterar foto de perfil"
+                >
+                  <Camera className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-semibold text-sm text-[#111827] truncate">
+                    {user?.displayName || user?.name}
+                  </p>
+                  <StatusBadge label={user?.status || "Ativo"} variant="success" />
+                </div>
+                <p className="text-xs text-[#6B7280] truncate">{user?.email}</p>
+                <p className="text-[11px] text-[#6B7280]">
+                  JPG, PNG ou WebP · máximo de 1 MB
+                </p>
+                {photoError && (
+                  <span className="text-xs text-rose-600 font-medium block">
+                    {photoError}
+                  </span>
                 )}
               </div>
-              
-              {/* Photo Edit Overlay */}
-              <button
-                type="button"
-                onClick={triggerFileInput}
-                className="absolute inset-0 bg-black/40 text-white rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none"
-                aria-label="Alterar foto de perfil"
-              >
-                <Camera className="h-6 w-6" />
-                <span className="text-[10px] font-bold uppercase mt-1">Alterar</span>
-              </button>
             </div>
-            
+
             <input
               type="file"
               ref={fileInputRef}
@@ -308,36 +381,30 @@ export default function PerfilPage() {
             <button
               type="button"
               onClick={triggerFileInput}
-              className="text-xs font-bold text-accent-dark hover:underline focus:outline-none"
+              className={PORTAL_SECONDARY_BTN}
             >
-              Escolher nova imagem
+              <Camera className="h-3.5 w-3.5" />
+              <span>Alterar foto</span>
             </button>
-            <p className="text-[10px] text-text-muted">
-              Formatos aceitos: JPG, PNG. Tamanho máximo: 1MB.
-            </p>
-
-            {photoError && (
-              <span className="text-xs text-red-600 font-semibold">{photoError}</span>
-            )}
           </div>
 
           {/* Profile fields */}
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Nome de Exibição / Apelido"
+                label="Nome de exibição / apelido"
                 placeholder="Ex: Daniel, Sgt. Almeida"
                 error={errors.displayName?.message}
-                hint="Como você prefere ser chamado nos menus e saudações do portal."
+                hint="Como você prefere ser chamado nos menus e saudações."
                 {...register("displayName")}
               />
 
               <Input
-                label="Nome Completo Oficial"
+                label="Nome completo oficial"
                 placeholder="Nome civil do associado"
                 error={errors.name?.message}
                 readOnly
-                className="bg-gray-50/80 cursor-not-allowed opacity-80"
+                className="bg-[#FAFBFD] cursor-not-allowed opacity-80"
                 hint="Alteração cadastral restrita à administração"
                 {...register("name")}
               />
@@ -349,7 +416,7 @@ export default function PerfilPage() {
                 placeholder="000.000.000-00"
                 error={errors.cpf?.message}
                 readOnly
-                className="bg-gray-50/80 cursor-not-allowed opacity-80"
+                className="bg-[#FAFBFD] cursor-not-allowed opacity-80"
                 hint="Alteração restrita à administração"
                 {...register("cpf")}
               />
@@ -358,7 +425,7 @@ export default function PerfilPage() {
                 placeholder="0000000000-0 SSP/CE"
                 error={errors.rg?.message}
                 readOnly
-                className="bg-gray-50/80 cursor-not-allowed opacity-80"
+                className="bg-[#FAFBFD] cursor-not-allowed opacity-80"
                 hint="Alteração restrita à administração"
                 {...register("rg")}
               />
@@ -370,102 +437,159 @@ export default function PerfilPage() {
                 placeholder="Digite o número da sua matrícula"
                 error={errors.matricula?.message}
                 readOnly
-                className="bg-gray-50/80 cursor-not-allowed opacity-80"
+                className="bg-[#FAFBFD] cursor-not-allowed opacity-80"
                 hint="Alteração restrita à administração"
                 {...register("matricula")}
               />
               <Input
-                label="Organização / Cargo / Patente"
-                placeholder="Ex: Soldado - PM/CE, Secretário"
+                label="Organização / cargo / patente"
+                placeholder="Ex: Soldado - PM/CE"
                 error={errors.org?.message}
                 readOnly
-                className="bg-gray-50/80 cursor-not-allowed opacity-80"
+                className="bg-[#FAFBFD] cursor-not-allowed opacity-80"
                 hint="Alteração restrita à administração"
                 {...register("org")}
               />
             </div>
           </div>
 
-          {/* Submit Action */}
-          <div className="border-t border-gray-100 pt-6 flex justify-end">
-            <Button
+          <div className="border-t border-[#F0F1F6] pt-4 flex justify-end">
+            <button
               type="submit"
-              loading={submitting}
-              className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-6 py-3 shadow border-none"
+              disabled={submitting}
+              className={PORTAL_PRIMARY_BTN}
             >
-              <Save className="h-4 w-4 mr-2" />
-              Salvar Alterações
-            </Button>
+              {submitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              <span>Salvar alterações</span>
+            </button>
           </div>
         </form>
-      </Card>
+      </PortalCard>
 
-      {/* Password Change Section */}
-      <Card className="p-6 sm:p-8">
-        <div className="border-b border-gray-100 pb-4 mb-6">
-          <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-            <Lock className="h-5 w-5 text-accent-dark" />
-            <span>Segurança e Senha</span>
-          </h2>
-          <p className="text-xs text-text-secondary mt-1">
-            Altere sua senha de acesso ao portal. A nova senha deve possuir no mínimo 10 caracteres.
-          </p>
-        </div>
-
+      {/* Card 2: Password Change (Hostinger hPanel style) */}
+      <PortalCard
+        title="Alterar senha"
+        description="Defina uma senha forte para proteger seu acesso ao portal. Mínimo obrigatório de 10 caracteres."
+        icon={<Lock className="h-4 w-4 text-[#1D4ED8]" />}
+      >
         <form onSubmit={handlePasswordChange} className="space-y-4">
           {pwdSuccessMsg && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-700 flex items-center gap-2" role="alert">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
+            <div
+              className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
+              role="alert"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
               <span>{pwdSuccessMsg}</span>
             </div>
           )}
 
           {pwdErrorMsg && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded text-sm text-red-700 flex items-center gap-2" role="alert">
-              <AlertCircle className="h-5 w-5 shrink-0" />
+            <div
+              className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2"
+              role="alert"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{pwdErrorMsg}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4">
-            <Input
-              label="Senha Atual"
+          <div>
+            <label htmlFor="current-password" className={PORTAL_LABEL_CLS}>
+              Senha atual
+            </label>
+            <input
+              id="current-password"
               type="password"
               placeholder="Informe sua senha atual"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
+              className={PORTAL_INPUT_CLS}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Nova Senha (mín. 10 caracteres)"
-              type="password"
-              placeholder="Nova senha forte"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <Input
-              label="Confirmar Nova Senha"
-              type="password"
-              placeholder="Repita a nova senha"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
+            <div>
+              <label htmlFor="new-password" className={PORTAL_LABEL_CLS}>
+                Nova senha
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  id="new-password"
+                  type={showNewPassword ? "text" : "password"}
+                  placeholder="Mínimo 10 caracteres"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={`${PORTAL_INPUT_CLS} pr-10`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-2.5 p-1 text-[#6B7280] hover:text-[#111827]"
+                >
+                  {showNewPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="confirm-password" className={PORTAL_LABEL_CLS}>
+                Confirmar nova senha
+              </label>
+              <input
+                id="confirm-password"
+                type={showNewPassword ? "text" : "password"}
+                placeholder="Repita a nova senha"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={PORTAL_INPUT_CLS}
+              />
+            </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-6 flex justify-end">
-            <Button
+          {/* 2-Column Live Requirement Checklist */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            {passwordChecks.map((rule) => (
+              <div
+                key={rule.label}
+                className={`flex items-center gap-2 text-xs ${
+                  rule.met ? "text-emerald-700 font-medium" : "text-[#6B7280]"
+                }`}
+              >
+                {rule.met ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                ) : (
+                  <Circle className="h-3.5 w-3.5 text-[#D1D5DB] shrink-0" />
+                )}
+                <span>{rule.label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-[#F0F1F6] pt-4 flex justify-end">
+            <button
               type="submit"
-              loading={pwdSubmitting}
-              className="bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-widest px-6 py-3 shadow border-none"
+              disabled={pwdSubmitting}
+              className={PORTAL_PRIMARY_BTN}
             >
-              <Lock className="h-4 w-4 mr-2" />
-              Alterar Minha Senha
-            </Button>
+              {pwdSubmitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" />
+              )}
+              <span>Atualizar senha</span>
+            </button>
           </div>
         </form>
-      </Card>
+      </PortalCard>
 
       {/* Two-Factor Authentication (Admin/Leadership) */}
       <TwoFactorSettingsCard />

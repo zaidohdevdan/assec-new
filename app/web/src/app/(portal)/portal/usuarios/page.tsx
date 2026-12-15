@@ -4,13 +4,24 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, PlusCircle, Search, Edit3, Trash2, X, AlertCircle, CheckCircle2, ShieldAlert, Camera } from "lucide-react";
+import { User, PlusCircle, Search, Edit3, Trash2, X, AlertCircle, CheckCircle2, Camera, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType } from "@/lib/types";
 import { compressImage, uploadImageDataUrl } from "@/lib/image";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_SOLID_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+  PORTAL_LABEL_CLS,
+  type StatusBadgeVariant,
+} from "@/components/portal/ui";
 
 // Form validation schema
 const userFormSchema = z
@@ -284,64 +295,95 @@ export default function UsuariosManagerPage() {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
+  const getRoleVariant = (role: string): StatusBadgeVariant => {
+    switch (role) {
+      case "ADMIN":
+        return "gold";
+      case "PRESIDENT":
+      case "PROFESSIONAL":
+        return "info";
+      case "CONTABILIDADE":
+        return "success";
+      case "EDITOR":
+        return "warning";
+      default:
+        return "neutral";
+    }
+  };
+
+  const getStatusVariant = (status: string): StatusBadgeVariant => {
+    if (status === "Ativo") return "success";
+    if (status === "Suspenso") return "warning";
+    return "danger";
+  };
+
   return (
-    <div className="space-y-8 animate-none">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary flex items-center gap-2">
-            <ShieldAlert className="h-7 w-7 text-accent-dark shrink-0" />
-            <span>Gerenciamento de Usuários</span>
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Painel administrativo com controle root total sobre associados, profissionais e outros administradores.
-          </p>
-        </div>
-        <Button
-          onClick={openCreateModal}
-          className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow self-start sm:self-center border-none"
-        >
-          <PlusCircle className="h-4 w-4 mr-2" />
-          Cadastrar Usuário
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Gerenciamento de usuários"
+        description="Painel administrativo com controle root sobre associados, profissionais e equipe gestora."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Gerenciar usuários" },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={PORTAL_PRIMARY_BTN}
+          >
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span>Cadastrar usuário</span>
+          </button>
+        }
+      />
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded text-sm text-emerald-700 flex items-center gap-2" role="alert">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
+        <div
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-700 flex items-center gap-2.5"
+          role="alert"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Filters Card */}
-      <Card className="p-6 bg-white shadow-sm border border-gray-100">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="col-span-1 md:col-span-2 relative">
-            <label htmlFor="search" className="block text-[10px] font-bold uppercase tracking-wider text-text-secondary mb-1">
-              Buscar por Nome ou E-mail
+      {/* Filters & Users Table */}
+      <PortalCard
+        title="Contas cadastradas"
+        description={
+          loading
+            ? "Carregando listagem..."
+            : `${filteredUsers.length} de ${users.length} usuário(s) exibido(s)`
+        }
+      >
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pb-5 mb-5 border-b border-[#F0F1F6]">
+          <div className="col-span-1 md:col-span-2">
+            <label htmlFor="search" className={PORTAL_LABEL_CLS}>
+              Buscar por nome ou e-mail
             </label>
             <div className="relative flex items-center">
-              <Search className="absolute left-3 h-4 w-4 text-text-muted" />
+              <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
               <input
                 id="search"
                 type="text"
                 placeholder="Ex: Marcos Oliveira..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-border bg-bg-surface pl-9 pr-3 py-1.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                className={`${PORTAL_INPUT_CLS} pl-9`}
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="role-filter" className="block text-[10px] font-bold uppercase tracking-wider text-text-secondary mb-1">
-              Filtrar por Perfil (Role)
+            <label htmlFor="role-filter" className={PORTAL_LABEL_CLS}>
+              Filtrar por perfil (role)
             </label>
             <select
               id="role-filter"
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="flex h-9 w-full rounded-md border border-border bg-bg-surface px-2.5 py-1 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className={PORTAL_SELECT_CLS}
             >
               <option value="Todos">Todos</option>
               <option value="USER">Associado (USER)</option>
@@ -354,14 +396,14 @@ export default function UsuariosManagerPage() {
           </div>
 
           <div>
-            <label htmlFor="status-filter" className="block text-[10px] font-bold uppercase tracking-wider text-text-secondary mb-1">
-              Filtrar por Status
+            <label htmlFor="status-filter" className={PORTAL_LABEL_CLS}>
+              Filtrar por status
             </label>
             <select
               id="status-filter"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex h-9 w-full rounded-md border border-border bg-bg-surface px-2.5 py-1 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className={PORTAL_SELECT_CLS}
             >
               <option value="Todos">Todos</option>
               <option value="Ativo">Ativo</option>
@@ -372,117 +414,119 @@ export default function UsuariosManagerPage() {
         </div>
 
         {/* Users Table */}
-        <div className="mt-8 overflow-x-auto">
+        <div className="overflow-x-auto">
           {loading ? (
-            <div className="text-center py-16 text-sm text-text-secondary">
-              Carregando lista de usuários...
-            </div>
+            <PortalTableSkeleton rows={6} cols={6} />
           ) : filteredUsers.length === 0 ? (
-            <div className="text-center py-16 text-text-secondary font-semibold">
+            <div className="text-center py-14 text-sm text-[#6B7280]">
               Nenhum usuário corresponde aos filtros ou pesquisa informada.
             </div>
           ) : (
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border text-text-secondary font-semibold">
-                  <th className="pb-3 pr-4">Nome & Contato</th>
-                  <th className="pb-3 px-4">Role</th>
+                <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
+                  <th className="pb-3 pr-4">Nome & contato</th>
+                  <th className="pb-3 px-4">Perfil</th>
                   <th className="pb-3 px-4">Status</th>
                   <th className="pb-3 px-4">Documentação</th>
                   <th className="pb-3 px-4">Órgão / Especialidade</th>
                   <th className="pb-3 pl-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {filteredUsers.map((user) => (
-                  <tr key={user.id} className="text-text-primary hover:bg-gray-50/30">
-                    <td className="py-4 pr-4">
+                  <tr
+                    key={user.id}
+                    className="text-[#111827] hover:bg-[#F8F9FC] transition-colors"
+                  >
+                    <td className="py-3.5 pr-4">
                       <div className="flex items-center gap-3">
                         {user.avatarUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
                             src={user.avatarUrl}
                             alt={user.name}
-                            className="h-9 w-9 rounded-full object-cover border border-gray-200"
+                            className="h-9 w-9 rounded-full object-cover border border-[#E6E8F0] shrink-0"
                           />
                         ) : (
-                          <div className="h-9 w-9 rounded-full bg-slate-100 text-primary flex items-center justify-center font-bold text-xs">
+                          <div className="h-9 w-9 rounded-full bg-[#F5F6FA] border border-[#E6E8F0] text-[#374151] flex items-center justify-center font-semibold text-xs shrink-0">
                             {user.name.substring(0, 2).toUpperCase()}
                           </div>
                         )}
-                        <div className="flex flex-col">
-                          <span className="font-bold text-primary">{user.name}</span>
-                          <span className="text-[10px] text-text-muted">{user.email}</span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium text-sm text-[#111827] truncate">
+                            {user.name}
+                          </span>
+                          <span className="text-xs text-[#6B7280] truncate">
+                            {user.email}
+                          </span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-4 font-semibold">
-                      <span className={`inline-block text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${user.role === "ADMIN"
-                        ? "bg-slate-100 text-slate-800 border-slate-200"
-                        : user.role === "PROFESSIONAL"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        }`}>
-                        {user.role}
-                      </span>
+                    <td className="py-3.5 px-4">
+                      <StatusBadge
+                        label={user.role}
+                        variant={getRoleVariant(user.role)}
+                        dot={false}
+                      />
                     </td>
-                    <td className="py-4 px-4">
-                      <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${user.status === "Ativo"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : user.status === "Suspenso"
-                          ? "bg-amber-50 text-amber-700 border-amber-200"
-                          : "bg-red-50 text-red-700 border-red-200"
-                        }`}>
-                        {user.status}
-                      </span>
+                    <td className="py-3.5 px-4">
+                      <StatusBadge
+                        label={user.status}
+                        variant={getStatusVariant(user.status)}
+                      />
                     </td>
-                    <td className="py-4 px-4 space-y-0.5 font-mono text-[10px] text-text-secondary">
+                    <td className="py-3.5 px-4 space-y-0.5 font-mono text-[11px] text-[#4B5563]">
                       {user.cpf && <p>CPF: {user.cpf}</p>}
                       {user.rg && <p>RG: {user.rg}</p>}
                       {user.matricula && <p>Matr.: {user.matricula}</p>}
-                      {!user.cpf && !user.rg && !user.matricula && <span className="text-text-muted">-</span>}
+                      {!user.cpf && !user.rg && !user.matricula && (
+                        <span className="text-[#9CA3AF]">-</span>
+                      )}
                       {user.photoUrl ? (
-                        <div className="flex items-center gap-1 text-[9px] text-emerald-600 font-bold uppercase mt-1">
+                        <div className="flex items-center gap-1 font-sans text-[11px] text-emerald-700 font-medium pt-0.5">
                           <CheckCircle2 className="h-3 w-3 shrink-0" />
-                          <span>Foto Carteira OK</span>
+                          <span>Foto carteira OK</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-[9px] text-red-500 font-bold uppercase mt-1">
+                        <div className="flex items-center gap-1 font-sans text-[11px] text-rose-600 font-medium pt-0.5">
                           <AlertCircle className="h-3 w-3 shrink-0" />
-                          <span>Sem Foto Carteira</span>
+                          <span>Sem foto carteira</span>
                         </div>
                       )}
                     </td>
-                    <td className="py-4 px-4 text-xs font-medium text-text-secondary">
+                    <td className="py-3.5 px-4 text-xs font-medium text-[#4B5563]">
                       {user.role === "PROFESSIONAL" ? (
-                        <span className="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded text-[10px] uppercase border border-blue-200">
-                          {user.specialty || "Não definida"}
-                        </span>
+                        <StatusBadge
+                          label={user.specialty || "Não definida"}
+                          variant="info"
+                          dot={false}
+                        />
                       ) : user.org ? (
                         <span>{user.org}</span>
                       ) : (
-                        <span className="text-text-muted">-</span>
+                        <span className="text-[#9CA3AF]">-</span>
                       )}
                     </td>
-                    <td className="py-4 pl-4 text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
+                    <td className="py-3.5 pl-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
                           onClick={() => openEditModal(user)}
-                          className="text-primary hover:text-accent-dark hover:bg-slate-50 h-8 px-2 text-xs font-bold"
+                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white hover:bg-[#F5F6FA] text-[#111827] border border-[#D8DCE6] text-xs font-medium transition-colors"
                         >
-                          <Edit3 className="h-3.5 w-3.5 mr-1" />
-                          Editar
-                        </Button>
-                        <Button
-                          variant="ghost"
+                          <Edit3 className="h-3.5 w-3.5 text-[#6B7280]" />
+                          <span>Editar</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => requestDeleteUser(user)}
-                          disabled={user.email === "admin@assec.com.br"} // Protect root admin
-                          className="text-red-600 hover:text-red-800 hover:bg-red-50 h-8 px-2 text-xs font-bold disabled:opacity-30"
+                          disabled={user.email === "admin@assec.com.br"}
+                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-medium transition-colors disabled:opacity-30 disabled:pointer-events-none"
                         >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" />
-                          Excluir
-                        </Button>
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Excluir</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -491,51 +535,56 @@ export default function UsuariosManagerPage() {
             </table>
           )}
         </div>
-      </Card>
+      </PortalCard>
 
       {/* Creation / Edit Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071A2D]/45 backdrop-blur-[2px]"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative border border-border animate-in fade-in zoom-in-95 duration-200 text-left"
+            className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative border border-[#E6E8F0] animate-in fade-in zoom-in-95 duration-150 text-left"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
           >
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-6">
-                <div className="flex gap-2 items-center text-primary">
-                  <User className="h-5 w-5 text-accent-dark" />
-                  <h2 id="modal-title" className="font-serif font-bold text-xl">
-                    {editingUser ? `Editar Usuário: ${editingUser.name}` : "Cadastrar Novo Usuário"}
-                  </h2>
-                </div>
-                <button
-                  onClick={() => setModalOpen(false)}
-                  className="text-text-muted hover:text-text-primary transition-colors p-1"
-                  aria-label="Fechar"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+            <div className="px-5 py-4 border-b border-[#F0F1F6] flex items-center justify-between gap-3">
+              <div className="flex gap-2.5 items-center text-[#111827]">
+                <span className="h-8 w-8 rounded-lg bg-[#EFF4FF] text-[#1D4ED8] flex items-center justify-center">
+                  <User className="h-4 w-4" />
+                </span>
+                <h2 id="modal-title" className="font-semibold text-base text-[#111827]">
+                  {editingUser ? `Editar usuário: ${editingUser.name}` : "Cadastrar novo usuário"}
+                </h2>
               </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6FA] transition-colors p-1.5 rounded-lg"
+                aria-label="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
+            <div className="p-5 sm:p-6">
               {errorMsg && (
-                <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded text-sm text-red-700 flex items-center gap-2" role="alert">
-                  <AlertCircle className="h-5 w-5 shrink-0" />
+                <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2" role="alert">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 {/* Photo Edit Section (Official Card Photo) */}
-                <div className="flex flex-col items-center gap-2 border-b border-gray-100 pb-4">
-                  <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider block">Foto Oficial da Carteirinha</span>
+                <div className="flex flex-col items-center gap-2 border-b border-[#F0F1F6] pb-4">
+                  <span className="text-xs font-medium text-[#374151] block">
+                    Foto oficial da carteirinha
+                  </span>
                   <div className="relative group">
-                    <div className="h-24 w-20 rounded border-2 border-accent bg-slate-900/50 overflow-hidden flex items-center justify-center shadow-md relative">
+                    <div className="h-24 w-20 rounded-lg border border-[#D8DCE6] bg-[#FAFBFD] overflow-hidden flex items-center justify-center relative">
                       {cardPhotoBase64 ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -544,22 +593,21 @@ export default function UsuariosManagerPage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex flex-col items-center justify-center text-accent/60 w-full h-full p-2 text-center">
-                          <span className="text-[8px] font-bold uppercase">Sem Foto</span>
-                          <span className="text-[6px] text-text-muted mt-0.5">Oficial</span>
+                        <div className="flex flex-col items-center justify-center text-[#9CA3AF] w-full h-full p-2 text-center">
+                          <span className="text-[10px] font-medium">Sem foto</span>
+                          <span className="text-[9px] text-[#9CA3AF] mt-0.5">Oficial</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Photo Edit Overlay */}
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="absolute inset-0 bg-black/40 text-white rounded flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none"
+                      className="absolute inset-0 bg-black/45 text-white rounded-lg flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none"
                       aria-label="Alterar foto da carteirinha"
                     >
                       <Camera className="h-5 w-5" />
-                      <span className="text-[8px] font-bold uppercase mt-1">Alterar</span>
+                      <span className="text-[10px] font-medium mt-1">Alterar</span>
                     </button>
                   </div>
 
@@ -571,21 +619,21 @@ export default function UsuariosManagerPage() {
                     className="hidden"
                   />
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 items-center">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-[10px] font-bold text-accent-dark hover:underline focus:outline-none"
+                      className="text-xs font-medium text-[#1D4ED8] hover:underline focus:outline-none"
                     >
-                      Escolher Foto
+                      Escolher foto
                     </button>
                     {cardPhotoBase64 && (
                       <>
-                        <span className="text-[10px] text-gray-300">|</span>
+                        <span className="text-xs text-[#D8DCE6]">|</span>
                         <button
                           type="button"
                           onClick={() => setCardPhotoBase64(null)}
-                          className="text-[10px] font-bold text-red-600 hover:underline focus:outline-none"
+                          className="text-xs font-medium text-rose-600 hover:underline focus:outline-none"
                         >
                           Remover
                         </button>
@@ -593,20 +641,20 @@ export default function UsuariosManagerPage() {
                     )}
                   </div>
                   {cardPhotoError && (
-                    <span className="text-xs text-red-600 font-semibold">{cardPhotoError}</span>
+                    <span className="text-xs text-rose-600 font-medium">{cardPhotoError}</span>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label="Nome Completo"
+                    label="Nome completo"
                     placeholder="Ex: SGT. MARCOS OLIVEIRA"
                     error={errors.name?.message}
                     {...register("name")}
                   />
 
                   <Input
-                    label="Endereço de E-mail"
+                    label="Endereço de e-mail"
                     type="email"
                     placeholder="Ex: marcos@assec.com.br"
                     error={errors.email?.message}
@@ -616,12 +664,12 @@ export default function UsuariosManagerPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="role" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Perfil / Role do Usuário
+                    <label htmlFor="role" className={PORTAL_LABEL_CLS}>
+                      Perfil / Role do usuário
                     </label>
                     <select
                       id="role"
-                      className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className={PORTAL_SELECT_CLS}
                       {...register("role")}
                     >
                       <option value="USER">Associado (USER)</option>
@@ -632,17 +680,17 @@ export default function UsuariosManagerPage() {
                       <option value="EDITOR">Editor (EDITOR)</option>
                     </select>
                     {errors.role?.message && (
-                      <span className="text-xs text-red-600 font-medium mt-1 block">{errors.role.message}</span>
+                      <span className="text-xs text-rose-600 font-medium mt-1 block">{errors.role.message}</span>
                     )}
                   </div>
 
                   <div>
-                    <label htmlFor="status" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Status da Conta
+                    <label htmlFor="status" className={PORTAL_LABEL_CLS}>
+                      Status da conta
                     </label>
                     <select
                       id="status"
-                      className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className={PORTAL_SELECT_CLS}
                       {...register("status")}
                     >
                       <option value="Ativo">Ativo</option>
@@ -650,20 +698,19 @@ export default function UsuariosManagerPage() {
                       <option value="Suspenso">Suspenso</option>
                     </select>
                     {errors.status?.message && (
-                      <span className="text-xs text-red-600 font-medium mt-1 block">{errors.status.message}</span>
+                      <span className="text-xs text-rose-600 font-medium mt-1 block">{errors.status.message}</span>
                     )}
                   </div>
                 </div>
 
-                {/* Conditional specialty field for professionals */}
                 {selectedRole === "PROFESSIONAL" && (
                   <div>
-                    <label htmlFor="specialty" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
-                      Especialidade Médica/Profissional
+                    <label htmlFor="specialty" className={PORTAL_LABEL_CLS}>
+                      Especialidade médica / profissional
                     </label>
                     <select
                       id="specialty"
-                      className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      className={PORTAL_SELECT_CLS}
                       {...register("specialty")}
                     >
                       <option value="Fisioterapia">Fisioterapia</option>
@@ -673,7 +720,7 @@ export default function UsuariosManagerPage() {
                       <option value="Administrativo">Administrativo</option>
                     </select>
                     {errors.specialty?.message && (
-                      <span className="text-xs text-red-600 font-medium mt-1 block">{errors.specialty.message}</span>
+                      <span className="text-xs text-rose-600 font-medium mt-1 block">{errors.specialty.message}</span>
                     )}
                   </div>
                 )}
@@ -694,7 +741,7 @@ export default function UsuariosManagerPage() {
                   />
 
                   <Input
-                    label="Matrícula Funcional"
+                    label="Matrícula funcional"
                     placeholder="ASSEC-YYYY-XXXX"
                     error={errors.matricula?.message}
                     {...register("matricula")}
@@ -702,10 +749,13 @@ export default function UsuariosManagerPage() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-text-primary">Cargo na organização</label>
+                  <div>
+                    <label htmlFor="org-select" className={PORTAL_LABEL_CLS}>
+                      Cargo / corporação
+                    </label>
                     <select
-                      className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/50 transition-colors"
+                      id="org-select"
+                      className={PORTAL_SELECT_CLS}
                       {...register("org")}
                     >
                       <option value="">Selecione a corporação...</option>
@@ -716,14 +766,14 @@ export default function UsuariosManagerPage() {
                       <option value="PERITO CRIMINAL">PERITO CRIMINAL</option>
                     </select>
                     {errors.org?.message && (
-                      <span className="text-xs text-red-500">{errors.org.message}</span>
+                      <span className="text-xs text-rose-600">{errors.org.message}</span>
                     )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label={editingUser ? "Nova Senha (deixe em branco para manter)" : "Senha de Acesso (mín. 10 caracteres)"}
+                    label={editingUser ? "Nova senha (opcional)" : "Senha de acesso (mín. 10 caracteres)"}
                     type="password"
                     placeholder={editingUser ? "••••••••••" : "Mínimo de 10 caracteres"}
                     error={errors.password?.message}
@@ -731,7 +781,7 @@ export default function UsuariosManagerPage() {
                   />
 
                   <Input
-                    label={editingUser ? "Confirmar Nova Senha" : "Confirmar Senha"}
+                    label={editingUser ? "Confirmar nova senha" : "Confirmar senha"}
                     type="password"
                     placeholder={editingUser ? "••••••••" : "Repita a senha"}
                     error={errors.confirmPassword?.message}
@@ -739,21 +789,22 @@ export default function UsuariosManagerPage() {
                   />
                 </div>
 
-                <div className="flex justify-end gap-3 border-t border-border pt-4 mt-6">
+                <div className="flex justify-end gap-2.5 border-t border-[#F0F1F6] pt-4 mt-4">
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors"
+                    className={PORTAL_SECONDARY_BTN}
                   >
                     Cancelar
                   </button>
-                  <Button
+                  <button
                     type="submit"
-                    loading={submitting}
-                    className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 py-2 shadow border-none"
+                    disabled={submitting}
+                    className={PORTAL_PRIMARY_BTN}
                   >
-                    {editingUser ? "Atualizar Usuário" : "Cadastrar Usuário"}
-                  </Button>
+                    {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>{editingUser ? "Atualizar usuário" : "Cadastrar usuário"}</span>
+                  </button>
                 </div>
               </form>
             </div>
@@ -764,53 +815,57 @@ export default function UsuariosManagerPage() {
       {/* Custom Deletion Confirmation Modal */}
       {deleteConfirmOpen && userToDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071A2D]/45 backdrop-blur-[2px]"
           onClick={() => {
             if (!submitting) setDeleteConfirmOpen(false);
           }}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-md w-full relative border border-border animate-in fade-in zoom-in-95 duration-200 text-left"
+            className="bg-white rounded-xl shadow-xl max-w-md w-full relative border border-[#E6E8F0] animate-in fade-in zoom-in-95 duration-150 text-left overflow-hidden"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-modal-title"
           >
-            <div className="p-6">
-              <div className="flex gap-3 items-start mb-4 text-red-600">
-                <AlertCircle className="h-6 w-6 shrink-0 text-red-600" />
+            <div className="p-5 sm:p-6">
+              <div className="flex gap-3 items-start mb-4">
+                <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <AlertCircle className="h-5 w-5" />
+                </div>
                 <div>
-                  <h3 id="delete-modal-title" className="font-serif font-bold text-lg text-primary">
-                    Excluir Usuário?
+                  <h3 id="delete-modal-title" className="font-semibold text-base text-[#111827]">
+                    Excluir usuário?
                   </h3>
-                  <p className="text-xs text-text-secondary mt-1">
+                  <p className="text-xs text-[#6B7280] mt-0.5">
                     Esta ação não pode ser desfeita.
                   </p>
                 </div>
               </div>
 
-              <div className="text-xs text-text-primary mb-6 leading-relaxed">
-                Deseja realmente <strong className="text-red-600">EXCLUIR permanentemente</strong> o usuário{" "}
-                <strong>{userToDelete.name}</strong>? Todos os agendamentos e registros vinculados a ele serão deletados.
+              <div className="text-xs sm:text-sm text-[#374151] leading-relaxed">
+                Deseja realmente <strong className="text-rose-600">excluir permanentemente</strong> o usuário{" "}
+                <strong>{userToDelete.name}</strong>? Todos os agendamentos e registros vinculados a ele serão removidos.
               </div>
+            </div>
 
-              <div className="flex justify-end gap-3 border-t border-border pt-4">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => setDeleteConfirmOpen(false)}
-                  className="px-4 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-                <Button
-                  onClick={confirmDeleteUser}
-                  loading={submitting}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-widest px-4 py-2 shadow border-none"
-                >
-                  Excluir Permanentemente
-                </Button>
-              </div>
+            <div className="px-5 py-3.5 bg-[#FAFBFD] border-t border-[#F0F1F6] flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setDeleteConfirmOpen(false)}
+                className={PORTAL_SECONDARY_BTN}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteUser}
+                disabled={submitting}
+                className={PORTAL_DANGER_SOLID_BTN}
+              >
+                {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>Excluir permanentemente</span>
+              </button>
             </div>
           </div>
         </div>

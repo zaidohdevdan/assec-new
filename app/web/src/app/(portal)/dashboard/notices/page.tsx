@@ -1,9 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -27,9 +25,22 @@ import {
   Newspaper,
   AlertTriangle,
   AlignLeft,
+  Loader2,
+  Search,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { uploadImageDataUrl } from "@/lib/image";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+  PORTAL_LABEL_CLS,
+} from "@/components/portal/ui";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -415,73 +426,50 @@ export default function NoticesManagementPage() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-6 animate-none">
-
-      {/* ── Page header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-accent-dark text-xs font-bold uppercase tracking-widest mb-1">
-            <Newspaper className="h-4 w-4" />
-            <span>Portal de Comunicados</span>
-          </div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-            Gerenciar Avisos e Notícias
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Publique comunicados com editor rico, imagens, tags e compartilhamento direto.
-          </p>
-        </div>
-        <Button
-          onClick={formOpen ? cancelForm : openNew}
-          className={`font-bold flex items-center gap-2 shrink-0 animate-none ${
-            formOpen
-              ? "bg-slate-100 text-text-primary hover:bg-slate-200 border border-border"
-              : "bg-accent text-primary hover:bg-accent-light"
-          }`}
-        >
-          {formOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          <span>{formOpen ? "Cancelar" : "Novo Comunicado"}</span>
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Gerenciar avisos e notícias"
+        description="Publique comunicados com editor avançado, imagens de capa, tags e compartilhamento direto."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Avisos e notícias" },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={formOpen ? cancelForm : openNew}
+            className={formOpen ? PORTAL_SECONDARY_BTN : PORTAL_PRIMARY_BTN}
+          >
+            {formOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <span>{formOpen ? "Cancelar" : "Novo comunicado"}</span>
+          </button>
+        }
+      />
 
       {/* ── FORM ──────────────────────────────────────────────────────────────── */}
       {formOpen && (
-        <Card className="border border-border shadow-lg overflow-hidden">
-
-          {/* Form top bar */}
-          <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border bg-slate-50">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <FileText className="h-5 w-5 text-accent-dark shrink-0" />
-              <h2 className="font-serif font-bold text-lg text-primary truncate">
-                {editingNotice ? "Editar Comunicado" : "Novo Comunicado"}
-              </h2>
-              {editingNotice && (
-                <span className="hidden sm:block text-xs text-text-muted truncate max-w-[200px]">
-                  — {editingNotice.title}
-                </span>
-              )}
-            </div>
-
-            {/* Draft / Publish toggle */}
+        <PortalCard
+          title={editingNotice ? "Editar comunicado" : "Novo comunicado"}
+          description={editingNotice ? editingNotice.title : "Preencha os dados e publique no portal"}
+          icon={<FileText className="h-4 w-4 text-[#1D4ED8]" />}
+          action={
             <button
               type="button"
               onClick={() => setFActive((p) => !p)}
-              className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-all shrink-0 ${
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors shrink-0 ${
                 fActive
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                  : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                  : "bg-[#F5F6FA] text-[#4B5563] border-[#D8DCE6] hover:bg-[#ECEEF4]"
               }`}
             >
               {fActive ? <ToggleRight className="h-4 w-4" /> : <ToggleLeft className="h-4 w-4" />}
-              {fActive ? "Publicar" : "Rascunho"}
+              <span>{fActive ? "Publicar" : "Rascunho"}</span>
             </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-6">
-
-            {/* Draft restored banner */}
+          }
+        >
+          <form onSubmit={handleSubmit} className="space-y-5">
             {draftRestored && !editingNotice && (
-              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
                 <span>Rascunho recuperado automaticamente do navegador.</span>
                 <button
                   type="button"
@@ -489,37 +477,35 @@ export default function NoticesManagementPage() {
                     clearSavedDraft();
                     resetForm();
                   }}
-                  className="font-bold underline hover:text-amber-950"
+                  className="font-semibold underline hover:text-amber-950"
                 >
                   Descartar rascunho
                 </button>
               </div>
             )}
 
-            {/* Error banner */}
             {submitError && (
-              <div className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-md text-sm text-red-700" role="alert">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
+              <div className="flex items-center gap-2.5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700" role="alert">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{submitError}</span>
               </div>
             )}
 
-            {/* ── Title + Category ─────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-2">
                 <Input
-                  label="Título do Comunicado"
+                  label="Título do comunicado"
                   placeholder="Ex: Assembleia Geral convocada para 15 de junho"
                   value={fTitle}
                   onChange={(e) => setFTitle(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-semibold text-text-primary">Categoria</label>
+              <div>
+                <label className={PORTAL_LABEL_CLS}>Categoria</label>
                 <select
                   value={fCategory}
                   onChange={(e) => setFCategory(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  className={PORTAL_SELECT_CLS}
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -528,39 +514,37 @@ export default function NoticesManagementPage() {
               </div>
             </div>
 
-            {/* ── Summary (lead / chapéu) ───────────────────────────────────────── */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-text-primary">
-                Resumo / Subtítulo
-                <span className="ml-2 text-xs font-normal text-text-muted">(opcional — aparece como lead no portal)</span>
+            <div>
+              <label className={PORTAL_LABEL_CLS}>
+                Resumo / subtítulo
+                <span className="ml-2 text-xs font-normal text-[#6B7280]">(opcional — aparece como lead no portal)</span>
               </label>
               <textarea
                 rows={2}
                 placeholder="Uma frase objetiva resumindo o comunicado..."
                 value={fSummary}
                 onChange={(e) => setFSummary(e.target.value)}
-                className="flex w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus resize-none"
+                className="flex w-full rounded-lg border border-[#D8DCE6] bg-white px-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 resize-none"
               />
             </div>
 
-            {/* ── Tags ─────────────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-accent-dark" />
-                Tags
-                <span className="text-xs font-normal text-text-muted">(Enter ou vírgula para confirmar)</span>
+            <div>
+              <label className={`${PORTAL_LABEL_CLS} flex items-center gap-1.5`}>
+                <Tag className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Tags</span>
+                <span className="text-xs font-normal text-[#6B7280]">(Enter ou vírgula para confirmar)</span>
               </label>
-              <div className="flex flex-wrap gap-2 min-h-[42px] p-2 rounded-md border border-border bg-bg-surface focus-within:ring-2 focus-within:ring-border-focus cursor-text">
+              <div className="flex flex-wrap gap-2 min-h-[42px] p-2 rounded-lg border border-[#D8DCE6] bg-white focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-[#1D4ED8]/15 cursor-text">
                 {fTags.map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center gap-1 bg-primary/10 text-primary text-xs font-semibold px-2.5 py-1 rounded-full"
+                    className="inline-flex items-center gap-1 bg-[#EFF4FF] text-[#1D4ED8] text-xs font-medium px-2.5 py-0.5 rounded-full"
                   >
                     #{t}
                     <button
                       type="button"
                       onClick={() => removeTag(t)}
-                      className="ml-0.5 hover:text-red-600 transition-colors focus-visible:outline-none"
+                      className="ml-0.5 hover:text-rose-600 transition-colors focus-visible:outline-none"
                       aria-label={`Remover tag ${t}`}
                     >
                       <X className="h-3 w-3" />
@@ -576,33 +560,31 @@ export default function NoticesManagementPage() {
                   }}
                   onBlur={commitTag}
                   placeholder={fTags.length === 0 ? "urgente, convocação, jurídico..." : ""}
-                  className="flex-1 min-w-[120px] text-sm bg-transparent outline-none text-text-primary placeholder:text-text-muted"
+                  className="flex-1 min-w-[120px] text-sm bg-transparent outline-none text-[#111827] placeholder:text-[#9CA3AF]"
                 />
               </div>
             </div>
 
-            {/* ── Cover image ───────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
-                <ImageIcon className="h-3.5 w-3.5 text-accent-dark" />
-                Imagem de Capa
+            <div className="space-y-2">
+              <label className={`${PORTAL_LABEL_CLS} flex items-center gap-1.5 mb-0`}>
+                <ImageIcon className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Imagem de capa</span>
               </label>
 
-              {/* Mode tabs */}
-              <div className="flex gap-2 mb-1">
+              <div className="inline-flex bg-[#F5F6FA] p-1 rounded-lg border border-[#E6E8F0] gap-1">
                 {(["url", "upload"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setFImageMode(m)}
-                    className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded border transition-colors ${
+                    className={`flex items-center gap-1.5 text-xs px-3 py-1 rounded-md transition-colors ${
                       fImageMode === m
-                        ? "bg-primary text-white border-primary"
-                        : "bg-white text-text-secondary border-border hover:bg-slate-50"
+                        ? "bg-white text-[#111827] font-semibold shadow-sm"
+                        : "text-[#6B7280] font-medium hover:text-[#111827]"
                     }`}
                   >
                     {m === "url" ? <Globe className="h-3.5 w-3.5" /> : <Upload className="h-3.5 w-3.5" />}
-                    {m === "url" ? "URL externa" : "Upload de arquivo"}
+                    <span>{m === "url" ? "URL externa" : "Upload de arquivo"}</span>
                   </button>
                 ))}
               </div>
@@ -614,32 +596,29 @@ export default function NoticesManagementPage() {
                     placeholder="https://exemplo.com/imagem.jpg"
                     value={fImageUrlInput}
                     onChange={(e) => setFImageUrlInput(e.target.value)}
-                    className="flex-1 h-10 rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                    className={`${PORTAL_INPUT_CLS} flex-1`}
                   />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFCoverImage(fImageUrlInput.trim())}
-                      className="flex-1 sm:flex-none bg-primary text-white font-bold text-xs px-4 h-10 rounded-md hover:bg-primary-light transition-colors"
-                    >
-                      Usar como capa
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFCoverImage(fImageUrlInput.trim())}
+                    className={PORTAL_SECONDARY_BTN}
+                  >
+                    Usar como capa
+                  </button>
                 </div>
               ) : (
-                <label className="flex items-center gap-4 cursor-pointer border-2 border-dashed border-border rounded-md p-5 hover:bg-slate-50 transition-colors">
-                  <Upload className="h-7 w-7 text-text-muted shrink-0" />
+                <label className="flex items-center gap-4 cursor-pointer border border-dashed border-[#D8DCE6] rounded-xl p-5 bg-[#FAFBFD] hover:border-[#1D4ED8] transition-colors">
+                  <Upload className="h-6 w-6 text-[#6B7280] shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-text-primary">Clique para selecionar arquivo</p>
-                    <p className="text-xs text-text-muted mt-0.5">PNG, JPG, WebP, GIF — máx. recomendado: 2 MB</p>
+                    <p className="text-sm font-medium text-[#111827]">Clique para selecionar arquivo</p>
+                    <p className="text-xs text-[#6B7280] mt-0.5">PNG, JPG, WebP, GIF — máx. recomendado: 2 MB</p>
                   </div>
                   <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
                 </label>
               )}
 
-              {/* Cover preview — always 16:9 */}
               {fCoverImage && (
-                <div className="relative mt-1 group w-full overflow-hidden rounded-md border border-border" style={{ aspectRatio: "16/9" }}>
+                <div className="relative mt-1 group w-full max-w-xl overflow-hidden rounded-xl border border-[#E6E8F0]" style={{ aspectRatio: "16/9" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={fCoverImage}
@@ -649,12 +628,12 @@ export default function NoticesManagementPage() {
                   <button
                     type="button"
                     onClick={() => { setFCoverImage(""); setFImageUrlInput(""); }}
-                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                    className="absolute top-2 right-2 bg-rose-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                     title="Remover imagem de capa"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                  <span className="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded">
+                  <span className="absolute bottom-2 left-2 bg-black/65 text-white text-[11px] font-medium px-2.5 py-0.5 rounded-md">
                     Capa
                   </span>
                 </div>
@@ -662,19 +641,19 @@ export default function NoticesManagementPage() {
             </div>
 
             {/* ── Rich Text Editor (Tiptap) ──────────────────────────────────────── */}
-            <div className="flex flex-col gap-2">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-semibold text-text-primary flex items-center gap-1.5">
-                  <AlignLeft className="h-3.5 w-3.5 text-accent-dark" />
-                  Corpo da Notícia
+                <label className={`${PORTAL_LABEL_CLS} flex items-center gap-1.5 mb-0`}>
+                  <AlignLeft className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                  <span>Corpo da notícia</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setPreviewMode((p) => !p)}
-                  className="flex items-center gap-1.5 text-xs font-bold text-text-secondary hover:text-primary border border-border rounded px-2.5 py-1 transition-colors"
+                  className={PORTAL_SECONDARY_BTN}
                 >
                   <Eye className="h-3.5 w-3.5" />
-                  {previewMode ? "Editar" : "Prévia"}
+                  <span>{previewMode ? "Editar" : "Prévia"}</span>
                 </button>
               </div>
 
@@ -686,117 +665,121 @@ export default function NoticesManagementPage() {
                 />
               ) : (
                 <div
-                  className="min-h-[280px] px-5 py-4 border border-border rounded-md bg-slate-50 news-content prose prose-sm max-w-none text-text-primary text-sm leading-relaxed"
+                  className="min-h-[280px] px-5 py-4 border border-[#E6E8F0] rounded-xl bg-[#FAFBFD] news-content prose prose-sm max-w-none text-[#111827] text-sm leading-relaxed"
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(editorHtml) }}
                 />
               )}
 
-              <p className="text-[11px] text-text-muted flex flex-wrap gap-x-4 gap-y-1">
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+B</kbd> Negrito</span>
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+I</kbd> Itálico</span>
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+U</kbd> Sublinhado</span>
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Ctrl+Z</kbd> Desfazer</span>
-                <span><kbd className="bg-slate-100 px-1 rounded font-mono">Esc</kbd> Sair da tela cheia</span>
+              <p className="text-[11px] text-[#6B7280] flex flex-wrap gap-x-4 gap-y-1">
+                <span><kbd className="bg-[#F5F6FA] border border-[#E6E8F0] px-1 rounded font-mono">Ctrl+B</kbd> Negrito</span>
+                <span><kbd className="bg-[#F5F6FA] border border-[#E6E8F0] px-1 rounded font-mono">Ctrl+I</kbd> Itálico</span>
+                <span><kbd className="bg-[#F5F6FA] border border-[#E6E8F0] px-1 rounded font-mono">Ctrl+U</kbd> Sublinhado</span>
+                <span><kbd className="bg-[#F5F6FA] border border-[#E6E8F0] px-1 rounded font-mono">Ctrl+Z</kbd> Desfazer</span>
+                <span><kbd className="bg-[#F5F6FA] border border-[#E6E8F0] px-1 rounded font-mono">Esc</kbd> Sair da tela cheia</span>
               </p>
             </div>
 
-            {/* ── Form footer ───────────────────────────────────────────────────── */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-3 border-t border-border">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-4 border-t border-[#F0F1F6]">
               <div className="space-y-1.5">
-                <p className="text-xs text-text-muted">
+                <p className="text-xs text-[#6B7280]">
                   {fActive
-                    ? "✅ Este comunicado será visível publicamente no portal."
-                    : "📝 Este comunicado ficará como rascunho (não visível no portal)."}
+                    ? "Este comunicado ficará visível publicamente no portal."
+                    : "Este comunicado ficará salvo como rascunho (oculto)."}
                 </p>
                 {!editingNotice && fActive && (
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-primary cursor-pointer select-none">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-[#111827] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={fSendPush}
                       onChange={(e) => setFSendPush(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-accent"
+                      className="h-4 w-4 rounded border-[#D8DCE6] text-[#1D4ED8] focus:ring-[#1D4ED8]"
                     />
                     <span>Notificar associados via Push ao publicar</span>
                   </label>
                 )}
               </div>
-              <div className="flex gap-3">
+              <div className="flex gap-2.5">
                 {editingNotice && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
                     onClick={cancelForm}
-                    className="font-bold px-5 border-border"
+                    className={PORTAL_SECONDARY_BTN}
                   >
                     Cancelar
-                  </Button>
+                  </button>
                 )}
-                <Button
+                <button
                   type="submit"
-                  loading={formLoading}
-                  className="bg-accent text-primary hover:bg-accent-light font-bold px-7 animate-none"
+                  disabled={formLoading}
+                  className={PORTAL_PRIMARY_BTN}
                 >
-                  {editingNotice
-                    ? "Salvar Alterações"
-                    : fActive
-                    ? "Publicar Comunicado"
-                    : "Salvar Rascunho"}
-                </Button>
+                  {formLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>
+                    {editingNotice
+                      ? "Salvar alterações"
+                      : fActive
+                      ? "Publicar comunicado"
+                      : "Salvar rascunho"}
+                  </span>
+                </button>
               </div>
             </div>
           </form>
-        </Card>
+        </PortalCard>
       )}
 
-      {/* ── Search & Filter ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-4 rounded-lg border border-border">
-        <div className="w-full sm:max-w-md relative">
-          <input
-            type="text"
-            placeholder="Buscar por título, resumo, conteúdo ou tag..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          />
+      {/* ── Notices list with integrated filters ────────────────────────────── */}
+      <PortalCard
+        title="Comunicados cadastrados"
+        description={
+          filtered.length > 0
+            ? `${filtered.length} comunicado${filtered.length !== 1 ? "s" : ""}${
+                filterType !== "all" ? ` em ${filterType}` : ""
+              }${searchQuery ? ` correspondendo a "${searchQuery}"` : ""}`
+            : undefined
+        }
+        noPadding
+      >
+        <div className="p-4 sm:px-5 border-b border-[#F0F1F6] flex flex-col sm:flex-row gap-3 justify-between items-center">
+          <div className="w-full sm:max-w-md relative flex items-center">
+            <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Buscar por título, resumo, conteúdo ou tag..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`${PORTAL_INPUT_CLS} pl-9`}
+            />
+          </div>
+          <div className="w-full sm:w-56 flex gap-2 items-center">
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className={PORTAL_SELECT_CLS}
+            >
+              <option value="all">Todas as categorias</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="w-full sm:max-w-xs flex gap-2 items-center justify-end">
-          <label className="text-xs font-semibold text-text-secondary uppercase tracking-wider shrink-0">
-            Categoria:
-          </label>
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-          >
-            <option value="all">Todas</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </div>
-      </div>
 
-      {/* ── Notices list ───────────────────────────────────────────────────────── */}
-      <Card className="p-0 overflow-hidden border border-border">
-        {/* Table header — visible on sm+ */}
-        <div className="hidden sm:grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-5 py-3 bg-slate-50 border-b border-border text-[11px] font-bold uppercase tracking-widest text-text-muted">
-          <span className="w-20">Capa</span>
+        <div className="hidden sm:grid grid-cols-[auto_1fr_auto] gap-4 px-5 py-3 bg-[#FAFBFD] border-b border-[#E6E8F0] text-xs font-medium text-[#6B7280]">
+          <span className="w-24">Capa</span>
           <span>Comunicado</span>
-          <span className="w-28 text-center">Categoria</span>
-          <span className="w-28 text-center">Data</span>
-          <span className="w-36 text-right">Ações</span>
+          <span className="w-40 text-right">Ações</span>
         </div>
 
         {listLoading && notices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 text-text-secondary text-sm gap-2">
-            <div className="h-6 w-6 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-            <span>Carregando comunicados...</span>
+          <div className="p-5">
+            <PortalTableSkeleton rows={5} cols={4} />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-14 flex flex-col items-center gap-3 text-text-secondary text-sm">
-            <Newspaper className="h-8 w-8 text-slate-300" />
+          <div className="text-center py-14 flex flex-col items-center gap-3 text-[#6B7280] text-sm">
+            <Newspaper className="h-8 w-8 text-[#D1D5DB]" />
             <span>Nenhum comunicado encontrado.</span>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-[#F0F1F6]">
             {filtered.map((notice) => {
               const style = getCategoryStyle(notice.type);
               const isShared = copiedId === notice.id;
@@ -804,17 +787,10 @@ export default function NoticesManagementPage() {
               return (
                 <div
                   key={notice.id}
-                  className={`flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-5 py-4 hover:bg-slate-50/60 transition-colors border-l-4 ${style.border}`}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-4 px-4 sm:px-5 py-4 hover:bg-[#F8F9FC] transition-colors border-l-4 ${style.border}`}
                 >
-                  {/* ── Cover thumbnail ──────────────────────────────────────────
-                      Mobile: full-width 16:9 card above content
-                      Desktop (sm+): small 96px thumbnail on the left
-                  */}
                   <div
-                    className={`
-                      overflow-hidden rounded border border-border shrink-0
-                      w-full sm:w-24
-                    `}
+                    className="overflow-hidden rounded-lg border border-[#E6E8F0] shrink-0 w-full sm:w-24"
                     style={{ aspectRatio: "16/9" }}
                   >
                     {notice.coverImage ? (
@@ -825,96 +801,80 @@ export default function NoticesManagementPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-slate-100 flex items-center justify-center">
-                        <ImageIcon className="h-5 w-5 text-slate-300" />
+                      <div className="w-full h-full bg-[#F5F6FA] flex items-center justify-center">
+                        <ImageIcon className="h-5 w-5 text-[#D1D5DB]" />
                       </div>
                     )}
                   </div>
 
-                  {/* Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${style.pill}`}>
+                      <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${style.pill}`}>
                         {notice.type}
                       </span>
                       {!notice.active && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 border border-dashed border-slate-300">
-                          Rascunho
-                        </span>
+                        <StatusBadge label="Rascunho" variant="neutral" />
                       )}
                       {notice.tags.slice(0, 3).map((t) => (
-                        <span key={t} className="text-[10px] text-text-muted font-medium">
+                        <span key={t} className="text-[11px] text-[#6B7280]">
                           #{t}
                         </span>
                       ))}
                     </div>
-                    <p className="font-semibold text-text-primary text-sm truncate" title={notice.title}>
+                    <p className="font-semibold text-[#111827] text-sm truncate" title={notice.title}>
                       {notice.title}
                     </p>
                     {notice.summary && (
-                      <p className="text-xs text-text-muted mt-0.5 line-clamp-1">{notice.summary}</p>
+                      <p className="text-xs text-[#6B7280] mt-0.5 line-clamp-1">{notice.summary}</p>
                     )}
-                    <div className="flex items-center gap-1 text-text-muted text-xs mt-1">
-                      <Calendar className="h-3 w-3" />
+                    <div className="flex items-center gap-1.5 text-[#6B7280] text-xs mt-1">
+                      <Calendar className="h-3 w-3 text-[#9CA3AF]" />
                       <span>{new Date(notice.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}</span>
                     </div>
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 shrink-0 self-end sm:self-auto">
-                    {/* Share */}
+                  <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
                     <button
                       type="button"
                       onClick={() => handleShare(notice.id)}
                       title="Copiar link público"
-                      className={`group flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded border transition-all ${
+                      className={`inline-flex items-center gap-1.5 h-8 text-xs font-medium px-2.5 rounded-lg border transition-colors ${
                         isShared
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                          : "border-border bg-white text-text-muted hover:text-accent-dark hover:border-accent-dark"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-[#D8DCE6] bg-white text-[#374151] hover:bg-[#F5F6FA]"
                       }`}
                     >
                       {isShared ? (
-                        <><Check className="h-3.5 w-3.5" /> Copiado!</>
+                        <><Check className="h-3.5 w-3.5" /> Copiado</>
                       ) : (
                         <><Copy className="h-3.5 w-3.5" /><Share2 className="h-3 w-3" /> Link</>
                       )}
                     </button>
 
-                    {/* Edit */}
-                    <Button
-                      variant="ghost"
+                    <button
+                      type="button"
                       onClick={() => openEdit(notice)}
-                      className="text-primary hover:text-accent-dark hover:bg-slate-100 p-2 h-auto"
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#ECEEF4] transition-colors"
                       title="Editar"
                     >
                       <Edit3 className="h-4 w-4" />
-                    </Button>
+                    </button>
 
-                    {/* Delete */}
-                    <Button
-                      variant="ghost"
+                    <button
+                      type="button"
                       onClick={() => onDelete(notice.id)}
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto"
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
                       title="Excluir"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </Button>
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
         )}
-
-        {/* Count footer */}
-        {filtered.length > 0 && (
-          <div className="px-5 py-3 border-t border-border bg-slate-50 text-xs text-text-muted">
-            {filtered.length} comunicado{filtered.length !== 1 ? "s" : ""}
-            {filterType !== "all" && ` em ${filterType}`}
-            {searchQuery && ` correspondendo a "${searchQuery}"`}
-          </div>
-        )}
-      </Card>
+      </PortalCard>
       {ConfirmDialogModal}
     </div>
   );

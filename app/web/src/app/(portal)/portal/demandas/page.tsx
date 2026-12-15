@@ -1,17 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
 import { usePortalUser } from "../../PortalUserContext";
-import { 
-  Calendar, 
-  Search, 
-  Filter, 
-  CheckCircle, 
-  XCircle, 
-  Clock 
+import {
+  Calendar,
+  Search,
+  CheckCircle,
+  XCircle,
+  Clock,
 } from "lucide-react";
+import {
+  PortalPageHeader,
+  PortalCard,
+  MetricSparkCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+  type StatusBadgeVariant,
+} from "@/components/portal/ui";
 
 interface ScheduleItem {
   id: string;
@@ -103,175 +111,172 @@ export default function DemandasPage() {
   const completed = schedules.filter(s => s.status === "Concluído").length;
   const cancelled = schedules.filter(s => s.status === "Cancelado").length;
 
+  const getStatusVariant = (status: string): StatusBadgeVariant => {
+    if (status === "Confirmado" || status === "Concluído" || status === "Agendado") {
+      return "success";
+    }
+    if (status === "Cancelado") return "danger";
+    return "warning";
+  };
+
   return (
-    <div className="space-y-8 animate-none">
-      {/* Header */}
-      <div>
-        <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-          Relatório de Demandas
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Acompanhe todos os agendamentos de pousadas, consultas jurídicas e demais serviços agendados pelos associados da ASSEC.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Relatório de demandas"
+        description="Acompanhe todos os agendamentos de pousadas, consultas jurídicas e demais serviços solicitados pelos associados."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Relatório de demandas" },
+        ]}
+      />
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Total Geral</span>
-            <span className="text-2xl font-extrabold text-primary block mt-1">{loading ? "..." : total}</span>
-          </div>
-          <div className="p-3 bg-gray-100 text-primary rounded-lg">
-            <Calendar className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Ativas / Pendentes</span>
-            <span className="text-2xl font-extrabold text-amber-600 block mt-1">{loading ? "..." : active}</span>
-          </div>
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-lg">
-            <Clock className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Concluídas</span>
-            <span className="text-2xl font-extrabold text-emerald-600 block mt-1">{loading ? "..." : completed}</span>
-          </div>
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
-            <CheckCircle className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Canceladas</span>
-            <span className="text-2xl font-extrabold text-rose-600 block mt-1">{loading ? "..." : cancelled}</span>
-          </div>
-          <div className="p-3 bg-rose-50 text-rose-600 rounded-lg">
-            <XCircle className="h-5 w-5" />
-          </div>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricSparkCard
+          label="Total geral"
+          value={loading ? "..." : total}
+          subtitle="Demandas registradas"
+          icon={<Calendar className="h-4 w-4 text-[#1D4ED8]" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Ativas / pendentes"
+          value={loading ? "..." : active}
+          subtitle="Agendadas ou confirmadas"
+          icon={<Clock className="h-4 w-4 text-amber-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Concluídas"
+          value={loading ? "..." : completed}
+          subtitle="Atendimentos finalizados"
+          icon={<CheckCircle className="h-4 w-4 text-emerald-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Canceladas"
+          value={loading ? "..." : cancelled}
+          subtitle="Solicitações canceladas"
+          icon={<XCircle className="h-4 w-4 text-rose-600" />}
+          loading={loading}
+        />
       </div>
 
       {/* Filter Options & List */}
-      <Card className="p-6 bg-white border border-border shadow-sm">
-        <div className="flex flex-col gap-4 mb-6 pb-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Filter className="h-5 w-5 text-accent-dark" />
-            <h2 className="font-serif font-bold text-lg text-primary">Buscar e Filtrar Demandas</h2>
+      <PortalCard
+        title="Solicitações e agendamentos"
+        description={`${filteredSchedules.length} registro(s) encontrado(s)`}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pb-5 mb-5 border-b border-[#F0F1F6]">
+          <div className="relative flex items-center">
+            <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar por associado, matrícula ou serviço..."
+              className={`${PORTAL_INPUT_CLS} pl-9`}
+            />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Search Input */}
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-text-muted">
-                <Search className="h-4 w-4" />
-              </span>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por associado, matrícula ou serviço..."
-                className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-            </div>
-
-            {/* Type Filter */}
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              <option value="Todos">Todos os Serviços</option>
-              {types.filter(t => t !== "Todos").map((t) => (
-                <option key={t} value={t}>{t}</option>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className={PORTAL_SELECT_CLS}
+          >
+            <option value="Todos">Todos os serviços</option>
+            {types
+              .filter((t) => t !== "Todos")
+              .map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
               ))}
-            </select>
+          </select>
 
-            {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              <option value="Todos">Todos os Status</option>
-              <option value="Agendado">Agendado</option>
-              <option value="Confirmado">Confirmado</option>
-              <option value="Concluído">Concluído</option>
-              <option value="Cancelado">Cancelado</option>
-            </select>
-          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={PORTAL_SELECT_CLS}
+          >
+            <option value="Todos">Todos os status</option>
+            <option value="Agendado">Agendado</option>
+            <option value="Confirmado">Confirmado</option>
+            <option value="Concluído">Concluído</option>
+            <option value="Cancelado">Cancelado</option>
+          </select>
         </div>
 
-        {loading && <div className="text-center py-8 text-text-secondary text-sm">Carregando demandas...</div>}
-
-        {!loading && filteredSchedules.length === 0 && (
-          <div className="text-center py-8 text-text-secondary text-sm">Nenhuma demanda atende aos filtros de busca aplicados.</div>
-        )}
-
-        {!loading && filteredSchedules.length > 0 && (
+        {loading ? (
+          <PortalTableSkeleton rows={6} cols={5} />
+        ) : filteredSchedules.length === 0 ? (
+          <div className="text-center py-10 text-[#6B7280] text-sm">
+            Nenhuma demanda atende aos filtros de busca aplicados.
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border bg-gray-50 text-[10px] uppercase font-bold tracking-wider text-text-secondary">
-                  <th className="p-4">Demanda/Serviço</th>
-                  <th className="p-4">Tipo</th>
-                  <th className="p-4">Associado</th>
-                  <th className="p-4">Atendimento</th>
-                  <th className="p-4">Data/Hora</th>
-                  <th className="p-4 text-center">Status</th>
+                <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
+                  <th className="pb-3 pr-4">Demanda / serviço</th>
+                  <th className="pb-3 px-3">Tipo</th>
+                  <th className="pb-3 px-3">Associado</th>
+                  <th className="pb-3 px-3">Atendimento</th>
+                  <th className="pb-3 px-3">Data / hora</th>
+                  <th className="pb-3 pl-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {filteredSchedules.map((sched) => (
-                  <tr key={sched.id} className="border-b border-border hover:bg-gray-50/50 transition-colors">
-                    <td className="p-4 font-semibold text-primary">
+                  <tr
+                    key={sched.id}
+                    className="hover:bg-[#F8F9FC] transition-colors"
+                  >
+                    <td className="py-3.5 pr-4 font-medium text-sm text-[#111827]">
                       {sched.title}
                       {sched.info && (
-                        <span className="block text-[10px] font-normal text-text-muted mt-0.5">
+                        <span className="block text-xs font-normal text-[#6B7280] mt-0.5">
                           {sched.info}
                         </span>
                       )}
                     </td>
-                    <td className="p-4">
-                      <span className="bg-primary-light/10 text-primary font-semibold px-2 py-0.5 rounded text-[10px]">
-                        {sched.type}
-                      </span>
+                    <td className="py-3.5 px-3">
+                      <StatusBadge label={sched.type} variant="info" dot={false} />
                     </td>
-                    <td className="p-4">
+                    <td className="py-3.5 px-3">
                       <div className="flex flex-col">
-                        <span className="font-semibold text-primary">{sched.user.name}</span>
-                        <span className="text-[10px] text-text-muted">{sched.user.email}</span>
+                        <span className="font-medium text-[#111827]">
+                          {sched.user.name}
+                        </span>
+                        <span className="text-xs text-[#6B7280]">
+                          {sched.user.email}
+                        </span>
                       </div>
                     </td>
-                    <td className="p-4 text-text-secondary">
+                    <td className="py-3.5 px-3 text-[#4B5563]">
                       {sched.slot?.professional ? (
                         <div className="flex flex-col">
-                          <span>{sched.slot.professional.name}</span>
-                          <span className="text-[9px] text-text-muted">{sched.slot.professional.specialty}</span>
+                          <span className="font-medium text-[#111827]">
+                            {sched.slot.professional.name}
+                          </span>
+                          <span className="text-xs text-[#6B7280]">
+                            {sched.slot.professional.specialty}
+                          </span>
                         </div>
                       ) : (
-                        <span className="text-text-muted">Auto-atendimento / Lazer</span>
+                        <span className="text-[#6B7280]">
+                          Auto-atendimento / Lazer
+                        </span>
                       )}
                     </td>
-                    <td className="p-4 text-text-secondary">
+                    <td className="py-3.5 px-3 text-[#4B5563] whitespace-nowrap">
                       {sched.date} às {sched.time}
                     </td>
-                    <td className="p-4 text-center">
-                      <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
-                        sched.status === "Confirmado" || sched.status === "Concluído"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : sched.status === "Cancelado"
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : "bg-amber-50 text-amber-700 border border-amber-200"
-                      }`}>
-                        {sched.status}
-                      </span>
+                    <td className="py-3.5 pl-3 text-right">
+                      <StatusBadge
+                        label={sched.status}
+                        variant={getStatusVariant(sched.status)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -279,7 +284,7 @@ export default function DemandasPage() {
             </table>
           </div>
         )}
-      </Card>
+      </PortalCard>
     </div>
   );
 }

@@ -1,9 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { toast } from "sonner";
 import {
@@ -19,8 +17,18 @@ import {
   ToggleRight,
   ExternalLink,
   Loader2,
+  Search,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_INPUT_CLS,
+} from "@/components/portal/ui";
 
 interface VideoItem {
   id: string;
@@ -177,121 +185,105 @@ export default function VideosManagementPage() {
   });
 
   return (
-    <div className="space-y-6 animate-none">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-accent-dark text-xs font-bold uppercase tracking-widest mb-1">
-            <Youtube className="h-4 w-4" />
-            <span>Biblioteca de Vídeos</span>
-          </div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-            Gerenciar Vídeos (Shorts)
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Publique e organize vídeos curtos no formato vertical (Shorts) direto na página inicial.
-          </p>
-        </div>
-        <Button
-          onClick={formOpen ? cancelForm : openNew}
-          className={`font-bold flex items-center gap-2 shrink-0 animate-none ${
-            formOpen
-              ? "bg-slate-100 text-text-primary hover:bg-slate-200 border border-border"
-              : "bg-accent text-primary hover:bg-accent-light"
-          }`}
-        >
-          {formOpen ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          <span>{formOpen ? "Cancelar" : "Adicionar Vídeo"}</span>
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Gerenciar vídeos (Shorts)"
+        description="Publique e organize vídeos curtos no formato vertical (Shorts) direto na página inicial."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Vídeos (Shorts)" },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={formOpen ? cancelForm : openNew}
+            className={formOpen ? PORTAL_SECONDARY_BTN : PORTAL_PRIMARY_BTN}
+          >
+            {formOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+            <span>{formOpen ? "Cancelar" : "Adicionar vídeo"}</span>
+          </button>
+        }
+      />
 
       {/* FORM SECTION */}
       {formOpen && (
-        <Card className="border border-border shadow-lg overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-slate-50">
-            <div className="flex items-center gap-2.5">
-              <Play className="h-5 w-5 text-accent-dark" />
-              <h2 className="font-serif font-bold text-lg text-primary">
-                {editingVideo ? "Editar Vídeo" : "Adicionar Novo Vídeo"}
-              </h2>
-            </div>
-
-            {/* Active Toggle */}
+        <PortalCard
+          title={editingVideo ? "Editar vídeo" : "Adicionar novo vídeo"}
+          description="Informe o título e o link do YouTube ou Shorts"
+          icon={<Play className="h-4 w-4 text-[#1D4ED8]" />}
+          action={
             <button
               type="button"
               onClick={() => setFActive((p) => !p)}
-              className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
                 fActive
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                  : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
+                  : "bg-[#F5F6FA] text-[#4B5563] border-[#D8DCE6] hover:bg-[#ECEEF4]"
               }`}
             >
               {fActive ? <ToggleRight className="h-4 w-4" /> : <ToggleLeft className="h-4 w-4" />}
-              {fActive ? "Visível na Home" : "Oculto (Rascunho)"}
+              <span>{fActive ? "Visível na Home" : "Oculto (Rascunho)"}</span>
             </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="p-6">
+          }
+        >
+          <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Form Fields */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 space-y-5">
                 {submitError && (
-                  <div className="flex items-center gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />
+                  <div className="flex items-center gap-2.5 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span>{submitError}</span>
                   </div>
                 )}
 
-                <div className="flex flex-col gap-1.5">
-                  <Input
-                    label="Título do Vídeo"
-                    placeholder="Ex: Saiba tudo sobre a ASSEC em 1 minuto!"
-                    value={fTitle}
-                    onChange={(e) => setFTitle(e.target.value)}
-                    required
-                  />
-                </div>
+                <Input
+                  label="Título do vídeo"
+                  placeholder="Ex: Saiba tudo sobre a ASSEC em 1 minuto!"
+                  value={fTitle}
+                  onChange={(e) => setFTitle(e.target.value)}
+                  required
+                />
 
-                <div className="flex flex-col gap-1.5">
+                <div className="space-y-1.5">
                   <Input
-                    label="URL do Vídeo (YouTube ou Shorts)"
+                    label="URL do vídeo (YouTube ou Shorts)"
                     placeholder="Ex: https://www.youtube.com/shorts/VIDEO_ID"
                     value={fYoutubeUrl}
                     onChange={(e) => setFYoutubeUrl(e.target.value)}
                     required
                   />
-                  <span className="text-xs text-text-secondary">
-                    Cole o link completo do vídeo do YouTube. Funciona com links do tipo `/shorts/`, `/watch?v=` ou `youtu.be/`.
+                  <span className="text-xs text-[#6B7280] block">
+                    Funciona com links do tipo `/shorts/`, `/watch?v=` ou `youtu.be/`.
                   </span>
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                  <Button
+                <div className="flex justify-end gap-2.5 pt-4 border-t border-[#F0F1F6]">
+                  <button
                     type="button"
-                    variant="outline"
                     onClick={cancelForm}
-                    className="font-bold px-5 border-border"
+                    className={PORTAL_SECONDARY_BTN}
                   >
                     Cancelar
-                  </Button>
-                  <Button
+                  </button>
+                  <button
                     type="submit"
-                    loading={formLoading}
-                    className="bg-accent text-primary hover:bg-accent-light font-bold px-7"
+                    disabled={formLoading}
+                    className={PORTAL_PRIMARY_BTN}
                   >
-                    {editingVideo ? "Salvar Alterações" : "Adicionar Vídeo"}
-                  </Button>
+                    {formLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>{editingVideo ? "Salvar alterações" : "Adicionar vídeo"}</span>
+                  </button>
                 </div>
               </div>
 
               {/* Preview Column */}
-              <div className="lg:col-span-5 flex flex-col items-center p-6 bg-slate-50 border border-border rounded-xl">
-                <span className="text-xs font-bold uppercase tracking-widest text-text-secondary mb-4 flex items-center gap-1.5">
-                  <Eye className="h-4 w-4" /> Prévia Visual do Player
+              <div className="lg:col-span-5 flex flex-col items-center p-5 bg-[#FAFBFD] border border-[#E6E8F0] rounded-xl">
+                <span className="text-xs font-medium text-[#4B5563] mb-3 flex items-center gap-1.5">
+                  <Eye className="h-3.5 w-3.5" /> Prévia visual do player
                 </span>
 
                 {videoIdPreview ? (
-                  <div className="w-full max-w-[240px] aspect-[9/16] rounded-2xl overflow-hidden shadow-md border border-slate-200 bg-black relative">
+                  <div className="w-full max-w-[220px] aspect-[9/16] rounded-2xl overflow-hidden border border-[#E6E8F0] bg-black relative">
                     <iframe
                       src={`https://www.youtube.com/embed/${videoIdPreview}`}
                       title={fTitle || "YouTube Shorts Preview"}
@@ -301,134 +293,130 @@ export default function VideosManagementPage() {
                     />
                   </div>
                 ) : (
-                  <div className="w-full max-w-[240px] aspect-[9/16] rounded-2xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center p-6 text-center text-text-muted">
-                    <Youtube className="h-10 w-10 text-slate-300 mb-2" />
-                    <p className="text-xs font-medium">Insira uma URL do YouTube para carregar a prévia vertical</p>
+                  <div className="w-full max-w-[220px] aspect-[9/16] rounded-2xl border border-dashed border-[#D8DCE6] bg-white flex flex-col items-center justify-center p-6 text-center text-[#6B7280]">
+                    <Youtube className="h-9 w-9 text-[#D1D5DB] mb-2" />
+                    <p className="text-xs">Insira uma URL do YouTube para carregar a prévia vertical</p>
                   </div>
                 )}
               </div>
             </div>
           </form>
-        </Card>
+        </PortalCard>
       )}
 
       {/* SEARCH AND GRID OF VIDEOS */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-4 rounded-lg border border-border shadow-sm">
-          <div className="w-full sm:max-w-md">
+      <PortalCard
+        title="Biblioteca de vídeos"
+        description={`${filtered.length} ${filtered.length === 1 ? "vídeo cadastrado" : "vídeos cadastrados"}`}
+      >
+        <div className="pb-5 mb-5 border-b border-[#F0F1F6]">
+          <div className="relative flex items-center max-w-md">
+            <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
             <input
               type="text"
               placeholder="Buscar vídeos por título ou URL..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+              className={`${PORTAL_INPUT_CLS} pl-9`}
             />
           </div>
-          <span className="text-xs font-semibold text-text-secondary shrink-0">
-            {filtered.length} {filtered.length === 1 ? "vídeo cadastrado" : "vídeos cadastrados"}
-          </span>
         </div>
 
         {listLoading ? (
-          <div className="flex justify-center items-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-accent-dark" />
-          </div>
+          <PortalTableSkeleton rows={4} cols={3} />
         ) : filtered.length === 0 ? (
-          <Card className="p-12 text-center border border-border flex flex-col items-center">
-            <Youtube className="h-12 w-12 text-text-muted mb-3" />
-            <h3 className="font-serif font-bold text-lg text-primary">Nenhum vídeo encontrado</h3>
-            <p className="text-sm text-text-secondary mt-1">
-              {searchQuery ? "Experimente alterar o termo de busca." : "Adicione seu primeiro vídeo para começar!"}
+          <div className="py-12 text-center flex flex-col items-center">
+            <Youtube className="h-10 w-10 text-[#D1D5DB] mb-2.5" />
+            <h3 className="font-semibold text-base text-[#111827]">Nenhum vídeo encontrado</h3>
+            <p className="text-sm text-[#6B7280] mt-1">
+              {searchQuery ? "Experimente alterar o termo de busca." : "Adicione seu primeiro vídeo para começar."}
             </p>
-          </Card>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((video) => {
               const videoId = getYouTubeId(video.youtubeUrl);
               return (
-                <Card
+                <div
                   key={video.id}
-                  className={`bg-white border p-5 flex flex-col justify-between transition-all hover:shadow-md ${
-                    video.active ? "border-border" : "border-slate-200 opacity-75 bg-slate-50/50"
+                  className={`bg-white border rounded-xl p-4 flex flex-col justify-between transition-colors ${
+                    video.active ? "border-[#E6E8F0]" : "border-[#E6E8F0] opacity-75 bg-[#FAFBFD]"
                   }`}
                 >
-                  <div className="space-y-4">
-                    {/* Thumbnail preview */}
+                  <div className="space-y-3">
                     {videoId ? (
-                      <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-black border border-border">
+                      <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-black border border-[#E6E8F0]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
                           alt={video.title}
                           className="absolute inset-0 w-full h-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <div className="h-10 w-10 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-lg">
+                        <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                          <div className="h-9 w-9 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center">
                             <Play className="h-4 w-4 text-white fill-white ml-0.5" />
                           </div>
                         </div>
-                        <span className="absolute bottom-2 right-2 text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 bg-black/75 text-white rounded">
+                        <span className="absolute bottom-2 right-2 text-[10px] font-medium px-2 py-0.5 bg-black/75 text-white rounded">
                           Shorts Preview
                         </span>
                       </div>
                     ) : (
-                      <div className="aspect-video w-full rounded-lg bg-slate-100 flex items-center justify-center">
+                      <div className="aspect-video w-full rounded-lg bg-[#F5F6FA] flex items-center justify-center">
                         <AlertTriangle className="h-6 w-6 text-amber-500" />
                       </div>
                     )}
 
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                            video.active
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                              : "bg-slate-100 text-slate-500 border border-slate-200"
-                          }`}
-                        >
-                          {video.active ? "Home Ativo" : "Rascunho"}
-                        </span>
-                        <span className="text-[10px] text-text-muted">
+                        <StatusBadge
+                          label={video.active ? "Home ativo" : "Rascunho"}
+                          variant={video.active ? "success" : "neutral"}
+                        />
+                        <span className="text-[11px] text-[#6B7280]">
                           {new Date(video.createdAt).toLocaleDateString("pt-BR")}
                         </span>
                       </div>
-                      <h3 className="font-bold text-primary text-sm line-clamp-2">{video.title}</h3>
+                      <h3 className="font-semibold text-[#111827] text-sm line-clamp-2">{video.title}</h3>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-border pt-4 mt-4">
+                  <div className="flex items-center justify-between border-t border-[#F0F1F6] pt-3 mt-4">
                     <a
                       href={video.youtubeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-accent-dark font-semibold hover:underline flex items-center gap-1"
+                      className="text-xs text-[#1D4ED8] font-medium hover:underline inline-flex items-center gap-1"
                     >
-                      Ver no YouTube <ExternalLink className="h-3 w-3" />
+                      <span>Ver no YouTube</span>
+                      <ExternalLink className="h-3 w-3" />
                     </a>
 
-                    <div className="flex gap-2">
+                    <div className="flex gap-1">
                       <button
+                        type="button"
                         onClick={() => openEdit(video)}
-                        className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded transition-colors"
+                        className="h-8 w-8 inline-flex items-center justify-center text-[#4B5563] hover:text-[#111827] hover:bg-[#ECEEF4] rounded-lg transition-colors"
                         title="Editar vídeo"
                       >
-                        <Edit3 className="h-4 w-4" />
+                        <Edit3 className="h-3.5 w-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => onDelete(video.id)}
-                        className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                        className="h-8 w-8 inline-flex items-center justify-center text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
                         title="Excluir vídeo"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
         )}
-      </div>
+      </PortalCard>
       {ConfirmDialogModal}
     </div>
   );

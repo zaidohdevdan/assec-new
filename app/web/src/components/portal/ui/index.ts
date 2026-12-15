@@ -28,3 +28,12 @@ export {
   type PortalCommandModalProps,
   type PortalNavCommandItem,
 } from "./PortalCommandModal";
+export {
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+  PORTAL_DANGER_SOLID_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+  PORTAL_LABEL_CLS,
+} from "./portalStyles";

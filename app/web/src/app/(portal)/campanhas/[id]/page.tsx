@@ -4,6 +4,15 @@ import * as React from "react";
 import { apiFetch, apiFetchJson } from "@/lib/api";
 import Link from "next/link";
 import { toast } from "sonner";
+import { ArrowLeft, Download, Search } from "lucide-react";
+import {
+  PortalPageHeader,
+  PortalCard,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_INPUT_CLS,
+} from "@/components/portal/ui";
 
 type Status = "PENDENTE" | "CONTATADO" | "CONVERTIDO" | "REJEITADO";
 
@@ -134,50 +143,57 @@ export default function CampaignDetailPage({
   }, [data]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/campanhas"
-            className="text-xs text-accent-dark font-semibold hover:underline flex items-center gap-1 mb-1"
-          >
-            ← Campanhas
-          </Link>
-          <h1 className="font-serif font-bold text-xl text-primary">
-            {data?.campaign.name ?? "Carregando..."}
-          </h1>
-          {data && (
-            <p className="text-xs text-text-secondary mt-0.5 font-mono">
-              assecce.com.br/campanha/{data.campaign.slug}
-            </p>
-          )}
-        </div>
-        <button
-          onClick={handleExport}
-          className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white font-bold text-sm rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          ↓ Exportar CSV
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title={data?.campaign.name ?? "Campanha"}
+        description={
+          data ? `assecce.com.br/campanha/${data.campaign.slug}` : "Carregando detalhes..."
+        }
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Campanhas", href: "/campanhas" },
+          { label: data?.campaign.name ?? "Detalhes" },
+        ]}
+        actions={
+          <>
+            <Link href="/campanhas" className={PORTAL_SECONDARY_BTN}>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Voltar</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleExport}
+              className={PORTAL_PRIMARY_BTN}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Exportar CSV</span>
+            </button>
+          </>
+        }
+      />
 
-      {/* Stats */}
+      {/* Stats Filter Cards */}
       {data && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {(["TODOS", "PENDENTE", "CONTATADO", "CONVERTIDO", "REJEITADO"] as const).map((s) => (
             <button
               key={s}
+              type="button"
               onClick={() => setFilterStatus(s)}
-              className={`rounded-xl p-3 text-center border transition-all ${
+              className={`rounded-xl p-4 text-left border transition-colors ${
                 filterStatus === s
-                  ? "border-accent bg-accent/10"
-                  : "border-border bg-white hover:bg-gray-50"
+                  ? "border-[#1D4ED8] bg-[#EFF4FF]"
+                  : "border-[#E6E8F0] bg-white hover:bg-[#FAFBFD]"
               }`}
             >
-              <div className="text-2xl font-black text-primary">
+              <div
+                className={`text-2xl font-semibold tabular-nums ${
+                  filterStatus === s ? "text-[#1D4ED8]" : "text-[#111827]"
+                }`}
+              >
                 {counts[s] ?? 0}
               </div>
-              <div className="text-xs text-text-secondary mt-0.5">
+              <div className="text-xs text-[#6B7280] mt-1">
                 {s === "TODOS" ? "Total" : STATUS_LABELS[s]}
               </div>
             </button>
@@ -185,84 +201,80 @@ export default function CampaignDetailPage({
         </div>
       )}
 
-      {/* Search */}
-      <div className="relative">
-        <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35" />
-        </svg>
-        <input
-          type="text"
-          placeholder="Buscar por nome, CPF, telefone ou órgão..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
-        />
-      </div>
+      {/* Search & Table */}
+      <PortalCard
+        title="Pré-cadastros recebidos"
+        description={
+          data
+            ? `${filtered.length} registro${filtered.length !== 1 ? "s" : ""}${
+                filterStatus !== "TODOS" ? ` · filtrado por ${STATUS_LABELS[filterStatus]}` : ""
+              }`
+            : undefined
+        }
+      >
+        <div className="pb-5 mb-5 border-b border-[#F0F1F6]">
+          <div className="relative flex items-center max-w-md">
+            <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Buscar por nome, CPF, telefone ou órgão..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={`${PORTAL_INPUT_CLS} pl-9`}
+            />
+          </div>
+        </div>
 
-      {/* Table */}
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-2 border-border border-t-accent rounded-full animate-spin" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-border rounded-2xl">
-          <p className="text-text-secondary text-sm">Nenhum pré-cadastro encontrado.</p>
-        </div>
-      ) : (
-        <div className="bg-white border border-border rounded-2xl overflow-hidden shadow-sm">
+        {loading ? (
+          <PortalTableSkeleton rows={6} cols={5} />
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 text-[#6B7280] text-sm">
+            Nenhum pré-cadastro encontrado.
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border bg-gray-50">
+                <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
                   {["Nome", "CPF", "Telefone", "E-mail", "Órgão", "Matrícula", "Cadastrado em", "Status"].map((h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider whitespace-nowrap"
-                    >
+                    <th key={h} className="pb-3 px-3 first:pl-0 last:pr-0 whitespace-nowrap">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {filtered.map((r) => (
-                  <tr key={r.id} className="hover:bg-gray-50/70 transition-colors">
-                    <td className="px-4 py-3 font-medium text-primary whitespace-nowrap">
+                  <tr key={r.id} className="hover:bg-[#F8F9FC] transition-colors">
+                    <td className="py-3.5 pr-3 font-medium text-sm text-[#111827] whitespace-nowrap">
                       {r.nome}
                     </td>
-                    <td className="px-4 py-3 font-mono text-text-secondary whitespace-nowrap">
+                    <td className="py-3.5 px-3 font-mono text-[#4B5563] whitespace-nowrap">
                       {formatCPF(r.cpf)}
                     </td>
-                    <td className="px-4 py-3 text-text-secondary whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-[#4B5563] whitespace-nowrap">
                       {formatPhone(r.telefone)}
                     </td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {r.email || <span className="text-border">—</span>}
+                    <td className="py-3.5 px-3 text-[#6B7280]">
+                      {r.email || <span className="text-[#D8DCE6]">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {r.orgao || <span className="text-border">—</span>}
+                    <td className="py-3.5 px-3 text-[#4B5563]">
+                      {r.orgao || <span className="text-[#D8DCE6]">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-text-secondary font-mono text-xs">
-                      {r.matricula || <span className="text-border">—</span>}
+                    <td className="py-3.5 px-3 text-[#4B5563] font-mono">
+                      {r.matricula || <span className="text-[#D8DCE6]">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-text-secondary whitespace-nowrap text-xs">
+                    <td className="py-3.5 px-3 text-[#6B7280] whitespace-nowrap">
                       {new Date(r.createdAt).toLocaleString("pt-BR")}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3.5 pl-3 text-right">
                       <select
                         value={r.status}
                         disabled={updatingId === r.id}
                         onChange={(e) =>
                           handleStatusChange(r.id, e.target.value as Status)
                         }
-                        className={`text-xs font-semibold px-2 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent/50 ${STATUS_COLORS[r.status]} disabled:opacity-60`}
+                        className={`text-xs font-medium px-2.5 py-1 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30 ${STATUS_COLORS[r.status]} disabled:opacity-60`}
                       >
                         {(Object.keys(STATUS_LABELS) as Status[]).map((s) => (
                           <option key={s} value={s}>
@@ -276,12 +288,8 @@ export default function CampaignDetailPage({
               </tbody>
             </table>
           </div>
-          <div className="px-4 py-3 border-t border-border text-xs text-text-secondary">
-            {filtered.length} registro{filtered.length !== 1 ? "s" : ""}
-            {filterStatus !== "TODOS" && ` · filtrado por ${STATUS_LABELS[filterStatus]}`}
-          </div>
-        </div>
-      )}
+        )}
+      </PortalCard>
     </div>
   );
 }

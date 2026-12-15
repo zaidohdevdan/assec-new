@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api";
 import { Terminal as TerminalIcon, AlertCircle } from "lucide-react";
 import { User as UserType, Schedule } from "@/lib/types";
 import { usePortalUser } from "../../PortalUserContext";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+} from "@/components/portal/ui";
 
 interface TerminalLine {
   text: string;
@@ -767,63 +771,93 @@ export default function TerminalPage() {
 
   if (currentUser && currentUser.role !== "ADMIN") {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
-        <AlertCircle className="h-16 w-16 text-red-500" />
-        <h2 className="font-serif font-bold text-2xl text-primary">Acesso Negado</h2>
-        <p className="text-text-secondary max-w-md">Este terminal é de uso exclusivo para o administrador root do sistema.</p>
-      </div>
+      <PortalCard className="max-w-lg mx-auto">
+        <div className="flex flex-col items-center justify-center py-8 text-center space-y-3">
+          <div className="h-11 w-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <AlertCircle className="h-5 w-5" />
+          </div>
+          <h2 className="font-semibold text-lg text-[#111827]">Acesso negado</h2>
+          <p className="text-sm text-[#6B7280] max-w-md">
+            Este terminal é de uso exclusivo para o administrador root do sistema.
+          </p>
+        </div>
+      </PortalCard>
     );
   }
 
+  const quickCommands = ["help", "system", "show logs", "show users", "clear"];
+
   return (
-    <div className="space-y-6 animate-none">
-      {/* Top Header */}
-      <div>
-        <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary flex items-center gap-2">
-          <TerminalIcon className="h-7 w-7 text-accent-dark shrink-0" />
-          <span>Terminal Root do Administrador</span>
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Terminal interativo para consultas rápidas de dados, auditorias e downloads de relatórios via comandos de console.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Terminal root"
+        description="Console interativo para auditoria, diagnósticos de rede e exportação rápida de relatórios."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Terminal root" },
+        ]}
+        badge={<StatusBadge label="Diagnóstico de rede" variant="gold" />}
+      />
 
-      {/* Terminal UI */}
-      <Card
-        onClick={handleContainerClick}
-        className="bg-slate-950 border border-slate-800 rounded-xl shadow-2xl p-6 font-mono text-xs sm:text-sm text-slate-200 min-h-[500px] max-h-[600px] overflow-y-auto flex flex-col justify-between cursor-text"
+      <PortalCard
+        title="Console interativo"
+        description="Execute comandos root e ferramentas de diagnóstico (ping, portscan, dns, sslcheck, whois)"
+        icon={<TerminalIcon className="h-4 w-4 text-[#1D4ED8]" />}
+        action={
+          <div className="flex flex-wrap gap-1.5">
+            {quickCommands.map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => {
+                  void executeCommand(cmd);
+                  inputRef.current?.focus();
+                }}
+                className="h-7 px-2.5 rounded-lg bg-[#F5F6FA] hover:bg-[#ECEEF4] border border-[#E6E8F0] text-xs font-mono text-[#374151] transition-colors"
+              >
+                {cmd}
+              </button>
+            ))}
+          </div>
+        }
+        noPadding
       >
-        <div className="space-y-1.5 flex-1 overflow-y-auto">
-          {history.map((line, idx) => {
-            let colorClass = "text-slate-300";
-            if (line.type === "input") colorClass = "text-emerald-400 font-bold";
-            else if (line.type === "error") colorClass = "text-rose-400 font-bold";
-            else if (line.type === "success") colorClass = "text-teal-400 font-bold";
-            else if (line.type === "info") colorClass = "text-sky-400";
+        <div
+          onClick={handleContainerClick}
+          className="bg-[#071A2D] border-t border-white/10 rounded-b-xl p-5 sm:p-6 font-mono text-xs sm:text-sm text-slate-200 min-h-[480px] max-h-[600px] overflow-y-auto flex flex-col justify-between cursor-text"
+        >
+          <div className="space-y-1.5 flex-1 overflow-y-auto">
+            {history.map((line, idx) => {
+              let colorClass = "text-slate-300";
+              if (line.type === "input") colorClass = "text-emerald-400 font-semibold";
+              else if (line.type === "error") colorClass = "text-rose-400 font-semibold";
+              else if (line.type === "success") colorClass = "text-teal-400 font-semibold";
+              else if (line.type === "info") colorClass = "text-sky-400";
 
-            return (
-              <div key={idx} className={`whitespace-pre-wrap leading-relaxed ${colorClass}`}>
-                {line.text}
-              </div>
-            );
-          })}
-          <div ref={terminalEndRef} />
-        </div>
+              return (
+                <div key={idx} className={`whitespace-pre-wrap leading-relaxed ${colorClass}`}>
+                  {line.text}
+                </div>
+              );
+            })}
+            <div ref={terminalEndRef} />
+          </div>
 
-        {/* Input prompt */}
-        <div className="flex items-center gap-2 border-t border-slate-900 pt-4 mt-4 shrink-0">
-          <span className="text-emerald-400 font-bold">admin@assec:~$</span>
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="flex-1 bg-transparent border-none text-slate-100 focus:outline-none focus:ring-0 p-0 font-mono text-xs sm:text-sm auto-focus"
-            autoFocus
-          />
+          {/* Input prompt */}
+          <div className="flex items-center gap-2 border-t border-white/10 pt-4 mt-4 shrink-0">
+            <span className="text-emerald-400 font-semibold">admin@assec:~$</span>
+            <input
+              ref={inputRef}
+              type="text"
+              value={inputVal}
+              onChange={(e) => setInputVal(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1 bg-transparent border-none text-slate-100 focus:outline-none focus:ring-0 p-0 font-mono text-xs sm:text-sm"
+              autoFocus
+            />
+          </div>
         </div>
-      </Card>
+      </PortalCard>
     </div>
   );
 }

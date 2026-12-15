@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   Mail,
@@ -10,7 +8,6 @@ import {
   UserCheck,
   X,
   Search,
-  Filter,
   CheckCircle,
   Clock,
   Trash2,
@@ -20,6 +17,18 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { usePortalUser } from "../../PortalUserContext";
+import {
+  PortalPageHeader,
+  PortalCard,
+  MetricSparkCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+} from "@/components/portal/ui";
 
 interface MessageItem {
   id: string;
@@ -251,168 +260,128 @@ export default function PropostasPage() {
     : null;
 
   return (
-    <div className="space-y-8 animate-none">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-            Propostas de Filiação e Contatos
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Gerencie solicitações de pré-associação, fichas de filiação online e
-            mensagens enviadas pelo portal institucional.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={handleExportCSV}
-          disabled={filteredMessages.length === 0}
-          className="border-border text-primary hover:bg-slate-50 font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow self-start sm:self-center"
-        >
-          <Download className="h-4 w-4 mr-2" />
-          Exportar CSV ({filteredMessages.length})
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Propostas e contatos"
+        description="Gerencie solicitações de pré-associação, fichas de filiação online e mensagens enviadas pelo site."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Propostas & contatos" },
+        ]}
+        actions={
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            disabled={filteredMessages.length === 0}
+            className={PORTAL_SECONDARY_BTN}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Exportar CSV ({filteredMessages.length})</span>
+          </button>
+        }
+      />
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Total Recebido
-            </span>
-            <span className="text-2xl font-extrabold text-primary block mt-1">
-              {loading ? "..." : totalCount}
-            </span>
-          </div>
-          <div className="p-3 bg-primary/10 text-primary rounded-lg">
-            <Mail className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Pendentes (Não lidas)
-            </span>
-            <span className="text-2xl font-extrabold text-amber-600 block mt-1">
-              {loading ? "..." : unreadCount}
-            </span>
-          </div>
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-lg">
-            <Clock className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Propostas de Filiação
-            </span>
-            <span className="text-2xl font-extrabold text-emerald-600 block mt-1">
-              {loading ? "..." : proposalsCount}
-            </span>
-          </div>
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
-            <UserCheck className="h-5 w-5" />
-          </div>
-        </Card>
-
-        <Card className="p-6 bg-white border border-border shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Contatos / Dúvidas
-            </span>
-            <span className="text-2xl font-extrabold text-blue-600 block mt-1">
-              {loading ? "..." : contactsCount}
-            </span>
-          </div>
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
-            <CheckCircle className="h-5 w-5" />
-          </div>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricSparkCard
+          label="Total recebido"
+          value={loading ? "..." : totalCount}
+          subtitle="Registros no período"
+          icon={<Mail className="h-4 w-4 text-[#1D4ED8]" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Pendentes (não lidas)"
+          value={loading ? "..." : unreadCount}
+          subtitle="Aguardando atendimento"
+          badge={unreadCount > 0 ? "Ação necessária" : undefined}
+          badgeVariant="warning"
+          icon={<Clock className="h-4 w-4 text-amber-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Propostas de filiação"
+          value={loading ? "..." : proposalsCount}
+          subtitle="Pré-associações e leads"
+          icon={<UserCheck className="h-4 w-4 text-emerald-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Contatos / dúvidas"
+          value={loading ? "..." : contactsCount}
+          subtitle="Mensagens institucionais"
+          icon={<CheckCircle className="h-4 w-4 text-blue-600" />}
+          loading={loading}
+        />
       </div>
 
       {/* Filters & Table */}
-      <Card className="p-6 bg-white border border-border shadow-sm">
-        <div className="flex flex-col gap-4 mb-6 pb-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Filter className="h-5 w-5 text-accent-dark" />
-            <h2 className="font-serif font-bold text-lg text-primary">
-              Filtrar Propostas e Contatos
-            </h2>
+      <PortalCard
+        title="Caixa de propostas e mensagens"
+        description={`${filteredMessages.length} registro(s) encontrado(s)`}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pb-5 mb-5 border-b border-[#F0F1F6]">
+          <div className="relative flex items-center">
+            <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar por nome, e-mail, órgão, telefone..."
+              className={`${PORTAL_INPUT_CLS} pl-9`}
+            />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Search Input */}
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-text-muted">
-                <Search className="h-4 w-4" />
-              </span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar por nome, e-mail, órgão, telefone..."
-                className="w-full pl-9 pr-3 py-2 border border-border rounded-lg text-sm bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-            </div>
+          <select
+            value={categoryFilter}
+            onChange={(e) =>
+              setCategoryFilter(
+                e.target.value as "ALL" | "PROPOSAL" | "CONTACT"
+              )
+            }
+            className={PORTAL_SELECT_CLS}
+          >
+            <option value="ALL">Todos os tipos</option>
+            <option value="PROPOSAL">
+              Apenas propostas de filiação / pré-associação
+            </option>
+            <option value="CONTACT">Apenas contatos gerais / dúvidas</option>
+          </select>
 
-            {/* Category Filter */}
-            <select
-              value={categoryFilter}
-              onChange={(e) =>
-                setCategoryFilter(
-                  e.target.value as "ALL" | "PROPOSAL" | "CONTACT"
-                )
-              }
-              className="px-3 py-2 border border-border rounded-lg text-sm bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              <option value="ALL">Todos os Tipos</option>
-              <option value="PROPOSAL">
-                Apenas Propostas de Filiação / Pré-Associação
-              </option>
-              <option value="CONTACT">Apenas Contatos Gerais / Dúvidas</option>
-            </select>
-
-            {/* Status Filter */}
-            <select
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as "ALL" | "UNREAD" | "READ")
-              }
-              className="px-3 py-2 border border-border rounded-lg text-sm bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              <option value="ALL">Todos os Status</option>
-              <option value="UNREAD">Pendentes (Não lidas)</option>
-              <option value="READ">Atendidas (Lidas)</option>
-            </select>
-          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "ALL" | "UNREAD" | "READ")
+            }
+            className={PORTAL_SELECT_CLS}
+          >
+            <option value="ALL">Todos os status</option>
+            <option value="UNREAD">Pendentes (não lidas)</option>
+            <option value="READ">Atendidas (lidas)</option>
+          </select>
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-sm text-text-secondary">
-            Carregando propostas e contatos...
-          </div>
+          <PortalTableSkeleton rows={6} cols={5} />
         ) : filteredMessages.length === 0 ? (
-          <div className="text-center py-12 text-sm text-text-secondary">
+          <div className="text-center py-12 text-sm text-[#6B7280]">
             Nenhuma proposta ou contato corresponde aos filtros selecionados.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border bg-gray-50 text-[10px] uppercase font-bold tracking-wider text-text-secondary">
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Nome</th>
-                  <th className="p-4">E-mail</th>
-                  <th className="p-4">Assunto / Origem</th>
-                  <th className="p-4">Data</th>
-                  <th className="p-4">Resumo da Mensagem</th>
-                  <th className="p-4 text-right">Ações</th>
+                <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
+                  <th className="pb-3 pr-4">Status</th>
+                  <th className="pb-3 px-3">Nome</th>
+                  <th className="pb-3 px-3">E-mail</th>
+                  <th className="pb-3 px-3">Assunto / origem</th>
+                  <th className="pb-3 px-3">Data</th>
+                  <th className="pb-3 px-3">Resumo</th>
+                  <th className="pb-3 pl-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {filteredMessages.map((msg) => {
                   const phone = extractPhoneDigits(msg.message);
                   const isProposal = isMembershipProposal(msg.subject);
@@ -422,60 +391,46 @@ export default function PropostasPage() {
                       key={msg.id}
                       className={`transition-colors ${
                         msg.read
-                          ? "bg-white text-text-primary hover:bg-gray-50/60"
-                          : "bg-amber-50/30 text-text-primary hover:bg-amber-50/50"
+                          ? "bg-white hover:bg-[#F8F9FC]"
+                          : "bg-amber-50/35 hover:bg-amber-50/60"
                       }`}
                     >
-                      <td className="p-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
-                            msg.read
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border-amber-200"
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              msg.read ? "bg-emerald-500" : "bg-amber-500"
-                            }`}
-                          />
-                          {msg.read ? "Atendida" : "Nova"}
-                        </span>
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <StatusBadge
+                          label={msg.read ? "Atendida" : "Nova"}
+                          variant={msg.read ? "success" : "warning"}
+                        />
                       </td>
-                      <td className="p-4 font-semibold text-primary">
+                      <td className="py-3.5 px-3 font-medium text-sm text-[#111827]">
                         {msg.name}
                       </td>
-                      <td className="p-4 text-text-secondary text-xs">
+                      <td className="py-3.5 px-3 text-[#6B7280] text-xs">
                         {msg.email}
                       </td>
-                      <td className="p-4">
-                        <span
-                          className={`font-semibold text-[11px] px-2.5 py-1 rounded border ${
-                            isProposal
-                              ? "bg-primary/10 text-primary border-primary/20"
-                              : "bg-gray-100 text-text-primary border-gray-200"
-                          }`}
-                        >
-                          {msg.subject}
-                        </span>
+                      <td className="py-3.5 px-3">
+                        <StatusBadge
+                          label={msg.subject}
+                          variant={isProposal ? "info" : "neutral"}
+                          dot={false}
+                        />
                       </td>
-                      <td className="p-4 text-text-muted text-xs whitespace-nowrap">
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5" />
+                      <td className="py-3.5 px-3 text-[#6B7280] text-xs whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-[#9CA3AF]" />
                           <span>
                             {new Date(msg.createdAt).toLocaleDateString("pt-BR")}
                           </span>
                         </span>
                       </td>
-                      <td className="p-4">
+                      <td className="py-3.5 px-3">
                         <div
-                          className="text-xs text-text-secondary max-w-xs truncate"
+                          className="text-xs text-[#4B5563] max-w-xs truncate"
                           title={msg.message}
                         >
                           {msg.message}
                         </div>
                       </td>
-                      <td className="p-4 text-right whitespace-nowrap">
+                      <td className="py-3.5 pl-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           {phone && (
                             <a
@@ -484,28 +439,28 @@ export default function PropostasPage() {
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-bold bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366]/20 transition-colors"
+                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
                               title="Chamar no WhatsApp"
                             >
                               <MessageCircle className="h-3.5 w-3.5" />
                               <span className="hidden xl:inline">WhatsApp</span>
                             </a>
                           )}
-                          <Button
-                            variant="ghost"
+                          <button
+                            type="button"
                             onClick={() => handleOpenMessage(msg)}
-                            className="text-primary hover:text-accent-dark hover:bg-gray-100 py-1.5 px-3 h-auto text-xs font-bold"
+                            className="inline-flex items-center h-8 px-2.5 rounded-lg bg-white hover:bg-[#F5F6FA] text-[#111827] border border-[#D8DCE6] text-xs font-medium transition-colors"
                           >
                             Visualizar
-                          </Button>
+                          </button>
                           {isAdmin && (
                             <button
                               type="button"
                               onClick={() => setMessageToDelete(msg)}
-                              className="p-1.5 text-text-muted hover:text-rose-600 rounded hover:bg-rose-50 transition-colors"
+                              className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-transparent text-[#6B7280] hover:text-rose-600 hover:bg-rose-50 transition-colors"
                               title="Excluir registro"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
@@ -517,129 +472,129 @@ export default function PropostasPage() {
             </table>
           </div>
         )}
-      </Card>
+      </PortalCard>
 
       {/* Contact / Proposal Details Modal */}
       {selectedMessage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071A2D]/45 backdrop-blur-[2px]"
           onClick={() => setSelectedMessage(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto relative border border-border animate-in fade-in zoom-in-95 duration-200 text-left"
+            className="bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto relative border border-[#E6E8F0] animate-in fade-in zoom-in-95 duration-150 text-left"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="modal-title"
           >
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-accent/90 text-primary border border-transparent">
-                    {selectedMessage.subject}
-                  </span>
-                  <h2
-                    id="modal-title"
-                    className="font-serif font-bold text-2xl text-primary mt-2"
-                  >
-                    {selectedMessage.name}
-                  </h2>
-                  <a
-                    href={`mailto:${selectedMessage.email}`}
-                    className="text-xs text-accent-dark hover:underline block mt-1"
-                  >
-                    {selectedMessage.email}
-                  </a>
-                </div>
-                <button
-                  onClick={() => setSelectedMessage(null)}
-                  className="text-text-muted hover:text-text-primary transition-colors p-1"
-                  aria-label="Fechar"
+            <div className="px-5 py-4 border-b border-[#F0F1F6] flex justify-between items-start gap-3">
+              <div>
+                <StatusBadge
+                  label={selectedMessage.subject}
+                  variant={
+                    isMembershipProposal(selectedMessage.subject)
+                      ? "info"
+                      : "neutral"
+                  }
+                  dot={false}
+                />
+                <h2
+                  id="modal-title"
+                  className="font-semibold text-lg text-[#111827] mt-2"
                 >
-                  <X className="h-5 w-5" />
-                </button>
+                  {selectedMessage.name}
+                </h2>
+                <a
+                  href={`mailto:${selectedMessage.email}`}
+                  className="text-xs text-[#1D4ED8] hover:underline block mt-0.5"
+                >
+                  {selectedMessage.email}
+                </a>
               </div>
+              <button
+                type="button"
+                onClick={() => setSelectedMessage(null)}
+                className="text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6FA] transition-colors p-1.5 rounded-lg"
+                aria-label="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              <div className="border-t border-border pt-4 mb-6">
-                <div className="text-xs font-semibold text-text-muted mb-2 uppercase tracking-wider">
-                  Detalhes da Mensagem / Proposta:
-                </div>
-                <div className="bg-gray-50 p-4 rounded-lg text-text-primary whitespace-pre-wrap leading-relaxed border border-border font-mono text-[12px]">
-                  {selectedMessage.message}
-                </div>
-                <div className="text-xs text-text-muted mt-3 flex justify-between items-center">
-                  <span>
-                    Recebido em:{" "}
-                    {new Date(selectedMessage.createdAt).toLocaleString("pt-BR")}
-                  </span>
-                  <span
-                    className={`font-bold uppercase text-[10px] ${
-                      selectedMessage.read
-                        ? "text-emerald-600"
-                        : "text-amber-600"
-                    }`}
-                  >
-                    {selectedMessage.read ? "✓ Atendida / Lida" : "● Pendente"}
-                  </span>
-                </div>
+            <div className="p-5 space-y-3">
+              <div className="text-xs font-medium text-[#4B5563]">
+                Detalhes da mensagem / proposta
               </div>
+              <div className="bg-[#FAFBFD] p-4 rounded-xl text-[#111827] whitespace-pre-wrap leading-relaxed border border-[#E6E8F0] font-mono text-xs">
+                {selectedMessage.message}
+              </div>
+              <div className="text-xs text-[#6B7280] flex justify-between items-center pt-1">
+                <span>
+                  Recebido em:{" "}
+                  {new Date(selectedMessage.createdAt).toLocaleString("pt-BR")}
+                </span>
+                <StatusBadge
+                  label={selectedMessage.read ? "Atendida / lida" : "Pendente"}
+                  variant={selectedMessage.read ? "success" : "warning"}
+                />
+              </div>
+            </div>
 
-              <div className="flex flex-wrap justify-between items-center gap-3 border-t border-border pt-4">
-                <div className="flex flex-wrap gap-2">
-                  {selectedPhone && (
-                    <a
-                      href={`https://wa.me/${selectedPhone}?text=${encodeURIComponent(
-                        `Olá, ${selectedMessage.name}! Recebemos sua solicitação (${selectedMessage.subject}) no portal da ASSEC.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#25D366] text-white hover:bg-[#20BA56] transition-colors shadow-sm"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      <span>Chamar no WhatsApp</span>
-                    </a>
-                  )}
+            <div className="px-5 py-3.5 bg-[#FAFBFD] border-t border-[#F0F1F6] flex flex-wrap justify-between items-center gap-2.5">
+              <div className="flex flex-wrap gap-2">
+                {selectedPhone && (
                   <a
-                    href={`mailto:${selectedMessage.email}?subject=${encodeURIComponent(
-                      `ASSEC - Retorno: ${selectedMessage.subject}`
+                    href={`https://wa.me/${selectedPhone}?text=${encodeURIComponent(
+                      `Olá, ${selectedMessage.name}! Recebemos sua solicitação (${selectedMessage.subject}) no portal da ASSEC.`
                     )}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary-light transition-colors shadow-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
                   >
-                    <Mail className="h-4 w-4" />
-                    <span>Responder E-mail</span>
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>WhatsApp</span>
                   </a>
-                </div>
+                )}
+                <a
+                  href={`mailto:${selectedMessage.email}?subject=${encodeURIComponent(
+                    `ASSEC - Retorno: ${selectedMessage.subject}`
+                  )}`}
+                  className={PORTAL_PRIMARY_BTN}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Responder e-mail</span>
+                </a>
+              </div>
 
-                <div className="flex items-center gap-2">
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setMessageToDelete(selectedMessage)}
-                      className="px-3 py-2 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Excluir</span>
-                    </button>
-                  )}
+              <div className="flex flex-wrap items-center gap-2">
+                {isAdmin && (
                   <button
                     type="button"
-                    onClick={() =>
-                      handleToggleRead(selectedMessage, !selectedMessage.read)
-                    }
-                    className="px-3 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors"
+                    onClick={() => setMessageToDelete(selectedMessage)}
+                    className={PORTAL_DANGER_BTN}
                   >
-                    {selectedMessage.read
-                      ? "Marcar como Pendente"
-                      : "Marcar como Atendida"}
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Excluir</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMessage(null)}
-                    className="px-4 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-accent"
-                  >
-                    Fechar
-                  </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleToggleRead(selectedMessage, !selectedMessage.read)
+                  }
+                  className={PORTAL_SECONDARY_BTN}
+                >
+                  {selectedMessage.read
+                    ? "Marcar pendente"
+                    : "Marcar atendida"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMessage(null)}
+                  className={PORTAL_SECONDARY_BTN}
+                >
+                  Fechar
+                </button>
               </div>
             </div>
           </div>

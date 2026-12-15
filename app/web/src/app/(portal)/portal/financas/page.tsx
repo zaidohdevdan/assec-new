@@ -1,25 +1,35 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { apiFetch } from "@/lib/api";
 import { FinancialStats, MonthlyStats, FinancialRecord } from "@/lib/types";
 import { usePortalUser } from "../../PortalUserContext";
-import { 
-  TrendingUp, 
-  TrendingDown, 
-  DollarSign, 
-  Plus, 
-  Trash2, 
-  Filter, 
+import {
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  Plus,
+  Trash2,
   FileSpreadsheet,
   AlertCircle,
   Download,
   Printer,
-  Loader2
+  Loader2,
+  X,
 } from "lucide-react";
+import {
+  PortalPageHeader,
+  PortalCard,
+  MetricSparkCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_INPUT_CLS,
+  PORTAL_SELECT_CLS,
+  PORTAL_LABEL_CLS,
+} from "@/components/portal/ui";
 
 export default function FinancasPage() {
   const { user } = usePortalUser();
@@ -200,226 +210,268 @@ export default function FinancasPage() {
     return matchesType && matchesCategory;
   });
 
+  const orderedMonthly = (stats?.monthly ?? []).slice().reverse();
+  const incomeSeries = orderedMonthly.map((m) => m.income);
+  const expenseSeries = orderedMonthly.map((m) => m.expense);
+  const balanceSeries = orderedMonthly.map((m) => m.income - m.expense);
+
   return (
-    <div className="space-y-8 animate-none">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-            Fluxo Financeiro
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            {isPresident 
-              ? "Relatório de receitas, despesas e demonstrativos patrimoniais (Apenas Leitura)." 
-              : "Controle financeiro da associação. Cadastre lançamentos, audite despesas e acompanhe o balanço."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-center">
-          <Button
-            variant="outline"
-            onClick={handleExportCSV}
-            className="border-border text-primary hover:bg-slate-50 font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow"
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Exportar CSV
-          </Button>
-          
-          <Button
-            variant="outline"
-            onClick={handlePrintPDF}
-            className="border-border text-primary hover:bg-slate-50 font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow"
-          >
-            <Printer className="h-4 w-4 mr-2" />
-            Imprimir PDF
-          </Button>
-          
-          {canManage && (
-            <Button
-              onClick={() => setShowAddModal(true)}
-              className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow border-none"
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Fluxo financeiro"
+        description={
+          isPresident
+            ? "Relatório de receitas, despesas e demonstrativos patrimoniais (somente leitura)."
+            : "Controle financeiro da associação. Cadastre lançamentos, audite despesas e acompanhe o balanço."
+        }
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Fluxo financeiro" },
+        ]}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className={PORTAL_SECONDARY_BTN}
             >
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Lançamento
-            </Button>
-          )}
-        </div>
-      </div>
+              <Download className="h-3.5 w-3.5" />
+              <span>Exportar CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrintPDF}
+              className={PORTAL_SECONDARY_BTN}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span>Imprimir PDF</span>
+            </button>
+
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className={PORTAL_PRIMARY_BTN}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Novo lançamento</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-emerald-50 text-emerald-600 rounded-lg">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Receitas Acumuladas</span>
-              <span className="text-2xl font-extrabold text-emerald-600 block mt-1">
-                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(stats.totalIncome)}
-              </span>
-            </div>
-          </Card>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <MetricSparkCard
+          label="Receitas acumuladas"
+          value={
+            loading
+              ? "..."
+              : new Intl.NumberFormat("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }).format(stats?.totalIncome ?? 0)
+          }
+          subtitle="Entradas registradas"
+          icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}
+          sparkline={incomeSeries}
+          sparkColor="#10B981"
+          loading={loading}
+        />
 
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-rose-50 text-rose-600 rounded-lg">
-              <TrendingDown className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Despesas Acumuladas</span>
-              <span className="text-2xl font-extrabold text-rose-600 block mt-1">
-                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(stats.totalExpense)}
-              </span>
-            </div>
-          </Card>
+        <MetricSparkCard
+          label="Despesas acumuladas"
+          value={
+            loading
+              ? "..."
+              : new Intl.NumberFormat("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }).format(stats?.totalExpense ?? 0)
+          }
+          subtitle="Custos operacionais e serviços"
+          icon={<TrendingDown className="h-4 w-4 text-rose-600" />}
+          sparkline={expenseSeries}
+          sparkColor="#F43F5E"
+          loading={loading}
+        />
 
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-primary text-accent rounded-lg">
-              <DollarSign className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Balanço do Caixa</span>
-              <span className={`text-2xl font-extrabold block mt-1 ${stats.balance >= 0 ? "text-primary" : "text-rose-600"}`}>
-                {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(stats.balance)}
-              </span>
-            </div>
-          </Card>
-        </div>
-      )}
+        <MetricSparkCard
+          label="Balanço do caixa"
+          value={
+            loading
+              ? "..."
+              : new Intl.NumberFormat("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                }).format(stats?.balance ?? 0)
+          }
+          subtitle="Saldo consolidado disponível"
+          icon={<DollarSign className="h-4 w-4 text-[#1D4ED8]" />}
+          sparkline={balanceSeries}
+          sparkColor={
+            (stats?.balance ?? 0) >= 0 ? "#1D4ED8" : "#F43F5E"
+          }
+          loading={loading}
+        />
+      </div>
 
       {/* Cash Flow Visualizer (Chart Representation) */}
       {stats?.monthly && stats.monthly.length > 0 && (
-        <Card className="p-6 bg-white border border-border shadow-sm">
-          <h2 className="font-serif font-bold text-lg text-primary mb-6 flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-accent-dark" />
-            <span>Demonstrativo do Fluxo de Caixa Mensal (2026)</span>
-          </h2>
-          <div className="flex flex-col gap-6">
-            <div className="flex items-end justify-between gap-4 h-64 border-b border-border pb-2 px-4">
+        <PortalCard
+          title="Demonstrativo do fluxo de caixa mensal (2026)"
+          description="Comparativo visual entre entradas e saídas por mês"
+          icon={<FileSpreadsheet className="h-4 w-4 text-[#1D4ED8]" />}
+        >
+          <div className="flex flex-col gap-5">
+            <div className="flex items-end justify-between gap-4 h-60 border-b border-[#E6E8F0] pb-2 px-4">
               {stats.monthly.map((m: MonthlyStats, idx: number) => {
-                const maxVal = Math.max(...stats.monthly.map((i: MonthlyStats) => Math.max(i.income, i.expense)), 1);
+                const maxVal = Math.max(
+                  ...stats.monthly.map((i: MonthlyStats) =>
+                    Math.max(i.income, i.expense)
+                  ),
+                  1
+                );
                 const incHeight = (m.income / maxVal) * 100;
                 const expHeight = (m.expense / maxVal) * 100;
 
                 return (
-                  <div key={idx} className="flex-1 flex flex-col items-center gap-2 max-w-[80px] h-full justify-end">
+                  <div
+                    key={idx}
+                    className="flex-1 flex flex-col items-center gap-2 max-w-[80px] h-full justify-end"
+                  >
                     <div className="flex items-end gap-1.5 h-full w-full justify-center">
-                      {/* Income Bar */}
-                      <div 
-                        className="bg-emerald-500 rounded-t w-5 transition-all duration-500 hover:opacity-80 relative group"
+                      <div
+                        className="bg-emerald-500 rounded-t w-5 transition-all duration-300 hover:opacity-85 relative group"
                         style={{ height: `${incHeight}%` }}
                       >
-                        <div className="absolute top-[-30px] left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[9px] font-bold py-1 px-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow z-20">
-                          {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(m.income)}
+                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[#071A2D] text-white text-[10px] font-medium py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20">
+                          {new Intl.NumberFormat("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          }).format(m.income)}
                         </div>
                       </div>
-                      {/* Expense Bar */}
-                      <div 
-                        className="bg-rose-500 rounded-t w-5 transition-all duration-500 hover:opacity-80 relative group"
+                      <div
+                        className="bg-rose-500 rounded-t w-5 transition-all duration-300 hover:opacity-85 relative group"
                         style={{ height: `${expHeight}%` }}
                       >
-                        <div className="absolute top-[-30px] left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[9px] font-bold py-1 px-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap shadow z-20">
-                          {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(m.expense)}
+                        <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[#071A2D] text-white text-[10px] font-medium py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20">
+                          {new Intl.NumberFormat("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          }).format(m.expense)}
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-bold text-text-secondary truncate mt-1">{m.month}</span>
+                    <span className="text-[11px] font-medium text-[#6B7280] truncate mt-1">
+                      {m.month}
+                    </span>
                   </div>
                 );
               })}
             </div>
-            
-            {/* Legend */}
-            <div className="flex gap-4 text-xs font-semibold justify-center">
+
+            <div className="flex gap-5 text-xs font-medium text-[#4B5563] justify-center">
               <div className="flex items-center gap-2">
-                <div className="h-3.5 w-3.5 bg-emerald-500 rounded" />
-                <span>Receitas (Arrecadações/Parcerias)</span>
+                <span className="h-2.5 w-2.5 bg-emerald-500 rounded-full" />
+                <span>Receitas (Arrecadações / Parcerias)</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="h-3.5 w-3.5 bg-rose-500 rounded" />
-                <span>Despesas (Custos de Operação/Serviços)</span>
+                <span className="h-2.5 w-2.5 bg-rose-500 rounded-full" />
+                <span>Despesas (Custos de Operação / Serviços)</span>
               </div>
             </div>
           </div>
-        </Card>
+        </PortalCard>
       )}
 
       {/* Filters and List */}
-      <Card className="p-6 bg-white border border-border shadow-sm">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-border pb-4">
-          <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-            <Filter className="h-5 w-5 text-accent-dark" />
-            <span>Histórico de Lançamentos</span>
-          </h2>
-
-          <div className="flex flex-wrap gap-3 w-full sm:w-auto">
-            {/* Type Filter */}
+      <PortalCard
+        title="Histórico de lançamentos"
+        description={`${filteredRecords.length} registro(s) exibido(s)`}
+        action={
+          <div className="flex flex-wrap gap-2">
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              className="h-8 px-2.5 border border-[#D8DCE6] rounded-lg text-xs font-medium bg-white text-[#111827] focus:outline-none focus:border-[#1D4ED8]"
             >
-              <option value="Todos">Todos os Lançamentos</option>
+              <option value="Todos">Todos os lançamentos</option>
               <option value="INCOME">Receitas (+)</option>
               <option value="EXPENSE">Despesas (-)</option>
             </select>
 
-            {/* Category Filter */}
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold bg-white text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+              className="h-8 px-2.5 border border-[#D8DCE6] rounded-lg text-xs font-medium bg-white text-[#111827] focus:outline-none focus:border-[#1D4ED8]"
             >
-              <option value="Todos">Todas as Categorias</option>
+              <option value="Todos">Todas as categorias</option>
               {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           </div>
-        </div>
-
-        {loading && <div className="text-center py-8 text-text-secondary text-sm">Carregando lançamentos...</div>}
-
-        {!loading && filteredRecords.length === 0 && (
-          <div className="text-center py-8 text-text-secondary text-sm">Nenhum lançamento financeiro corresponde aos filtros aplicados.</div>
-        )}
-
-        {!loading && filteredRecords.length > 0 && (
+        }
+      >
+        {loading ? (
+          <PortalTableSkeleton rows={6} cols={4} />
+        ) : filteredRecords.length === 0 ? (
+          <div className="text-center py-10 text-[#6B7280] text-sm">
+            Nenhum lançamento financeiro corresponde aos filtros aplicados.
+          </div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="border-b border-border bg-gray-50 text-[10px] uppercase font-bold tracking-wider text-text-secondary">
-                  <th className="p-4">Descrição</th>
-                  <th className="p-4">Categoria</th>
-                  <th className="p-4">Data</th>
-                  <th className="p-4 text-right">Valor</th>
-                  {canManage && <th className="p-4 text-center">Ações</th>}
+                <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
+                  <th className="pb-3 pr-4">Descrição</th>
+                  <th className="pb-3 px-4">Categoria</th>
+                  <th className="pb-3 px-4">Data</th>
+                  <th className="pb-3 px-4 text-right">Valor</th>
+                  {canManage && <th className="pb-3 pl-4 text-right">Ações</th>}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#F0F1F6]">
                 {filteredRecords.map((rec) => (
-                  <tr key={rec.id} className="border-b border-border hover:bg-gray-50/50 transition-colors">
-                    <td className="p-4 font-semibold text-primary">{rec.description}</td>
-                    <td className="p-4">
-                      <span className="bg-gray-100 text-text-secondary px-2 py-0.5 rounded text-[10px] font-semibold">
-                        {rec.category}
-                      </span>
+                  <tr
+                    key={rec.id}
+                    className="hover:bg-[#F8F9FC] transition-colors"
+                  >
+                    <td className="py-3.5 pr-4 font-medium text-sm text-[#111827]">
+                      {rec.description}
                     </td>
-                    <td className="p-4 text-text-secondary">
+                    <td className="py-3.5 px-4">
+                      <StatusBadge label={rec.category} variant="neutral" dot={false} />
+                    </td>
+                    <td className="py-3.5 px-4 text-[#6B7280] whitespace-nowrap">
                       {new Date(rec.date).toLocaleDateString("pt-BR")}
                     </td>
-                    <td className={`p-4 text-right font-bold ${rec.type === "INCOME" ? "text-emerald-600" : "text-rose-600"}`}>
+                    <td
+                      className={`py-3.5 px-4 text-right font-semibold tabular-nums whitespace-nowrap ${
+                        rec.type === "INCOME" ? "text-emerald-700" : "text-rose-600"
+                      }`}
+                    >
                       {rec.type === "INCOME" ? "+" : ""}
-                      {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(rec.amount)}
+                      {new Intl.NumberFormat("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      }).format(rec.amount)}
                     </td>
                     {canManage && (
-                      <td className="p-4 text-center">
+                      <td className="py-3.5 pl-4 text-right">
                         <button
                           type="button"
                           onClick={() => handleDeleteRecord(rec.id)}
-                          className="p-1 text-text-muted hover:text-rose-600 transition-colors rounded hover:bg-rose-50"
-                          title="Excluir Lançamento"
+                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                          title="Excluir lançamento"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </td>
                     )}
@@ -429,66 +481,77 @@ export default function FinancasPage() {
             </table>
           </div>
         )}
-      </Card>
+      </PortalCard>
 
       {/* Add Record Modal */}
       {showAddModal && canManage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-border">
-            <div className="p-6 border-b border-border bg-slate-50 flex justify-between items-center">
-              <h3 className="font-serif font-bold text-lg text-primary">Novo Lançamento Financeiro</h3>
-              <button onClick={() => setShowAddModal(false)} className="text-text-secondary hover:text-primary font-bold">✕</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071A2D]/45 backdrop-blur-[2px]">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-[#E6E8F0]">
+            <div className="px-5 py-4 border-b border-[#F0F1F6] flex justify-between items-center">
+              <h3 className="font-semibold text-base text-[#111827]">
+                Novo lançamento financeiro
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                aria-label="Fechar"
+                className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6FA]"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            
-            <form onSubmit={handleAddRecord} className="p-6 space-y-4">
+
+            <form onSubmit={handleAddRecord} className="p-5 space-y-4">
               {submitError && (
-                <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded border border-rose-100 flex items-center gap-2">
+                <div className="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl border border-rose-200 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{submitError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1">Descrição</label>
+                <label className={PORTAL_LABEL_CLS}>Descrição</label>
                 <input
                   type="text"
                   required
                   placeholder="Ex: Arrecadação de Mensalidades"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
+                  className={PORTAL_INPUT_CLS}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1">Tipo de Lançamento</label>
+                  <label className={PORTAL_LABEL_CLS}>Tipo</label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={PORTAL_SELECT_CLS}
                   >
                     <option value="INCOME">Receita (+)</option>
                     <option value="EXPENSE">Despesa (-)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1">Categoria</label>
+                  <label className={PORTAL_LABEL_CLS}>Categoria</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={PORTAL_SELECT_CLS}
                   >
                     {categories.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1">Valor (R$)</label>
+                  <label className={PORTAL_LABEL_CLS}>Valor (R$)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -496,34 +559,31 @@ export default function FinancasPage() {
                     placeholder="0.00"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={PORTAL_INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-text-secondary mb-1">Data</label>
+                  <label className={PORTAL_LABEL_CLS}>Data</label>
                   <input
                     type="date"
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent"
+                    className={PORTAL_INPUT_CLS}
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-border pt-4 mt-6">
+              <div className="flex justify-end gap-2.5 border-t border-[#F0F1F6] pt-4 mt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border border-border hover:bg-gray-50 rounded-lg text-xs font-semibold text-text-secondary transition-colors"
+                  className={PORTAL_SECONDARY_BTN}
                 >
                   Cancelar
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-primary text-white hover:bg-primary-light rounded-lg text-xs font-semibold transition-colors"
-                >
-                  Salvar Lançamento
+                <button type="submit" className={PORTAL_PRIMARY_BTN}>
+                  Salvar lançamento
                 </button>
               </div>
             </form>

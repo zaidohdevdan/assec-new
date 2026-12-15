@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { usePortalUser } from "../../../PortalUserContext";
 import type {
@@ -12,7 +10,6 @@ import type {
   DependentStatus,
 } from "@/lib/types";
 import {
-  ShieldCheck,
   ShieldAlert,
   Loader2,
   AlertCircle,
@@ -25,6 +22,18 @@ import {
   Calendar,
   CreditCard,
 } from "lucide-react";
+import {
+  PortalPageHeader,
+  PortalCard,
+  MetricSparkCard,
+  StatusBadge,
+  PortalTableSkeleton,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+  PORTAL_DANGER_SOLID_BTN,
+  PORTAL_LABEL_CLS,
+  type StatusBadgeVariant,
+} from "@/components/portal/ui";
 
 type FilterTab = "PENDENTE" | "APROVADO" | "REJEITADO" | "ALL";
 
@@ -41,19 +50,19 @@ const RELATIONSHIP_LABELS: Record<DependentRelationship, string> = {
 
 const STATUS_BADGES: Record<
   DependentStatus,
-  { label: string; className: string }
+  { label: string; variant: StatusBadgeVariant }
 > = {
   PENDENTE: {
     label: "Pendente",
-    className: "bg-amber-100 text-amber-800 border border-amber-200",
+    variant: "warning",
   },
   APROVADO: {
     label: "Aprovado",
-    className: "bg-emerald-100 text-emerald-800 border border-emerald-200",
+    variant: "success",
   },
   REJEITADO: {
     label: "Rejeitado",
-    className: "bg-red-100 text-red-800 border border-red-200",
+    variant: "danger",
   },
 };
 
@@ -218,37 +227,62 @@ export default function AprovacaoDependentesPage() {
 
   if (!isReviewer) {
     return (
-      <Card className="p-8 max-w-lg mx-auto text-center space-y-4 border-t-4 border-t-red-500">
-        <div className="mx-auto p-3 rounded-full bg-red-100 text-red-700 w-fit">
-          <ShieldAlert className="h-8 w-8" />
+      <PortalCard className="max-w-lg mx-auto">
+        <div className="py-6 text-center space-y-3">
+          <div className="mx-auto h-11 w-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <ShieldAlert className="h-5 w-5" />
+          </div>
+          <h1 className="font-semibold text-lg text-[#111827]">
+            Acesso restrito
+          </h1>
+          <p className="text-sm text-[#6B7280]">
+            Apenas perfis de Administração, Presidência ou Editoria podem aprovar
+            ou rejeitar dependentes.
+          </p>
         </div>
-        <h1 className="font-serif font-bold text-xl text-primary">
-          Acesso Restrito
-        </h1>
-        <p className="text-sm text-text-secondary">
-          Apenas perfis de Administração, Presidência ou Editoria podem aprovar
-          ou rejeitar dependentes.
-        </p>
-      </Card>
+      </PortalCard>
     );
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-none">
-      {/* Header */}
-      <div>
-        <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary flex items-center gap-2.5">
-          <ShieldCheck className="h-7 w-7 text-accent-dark shrink-0" />
-          <span>Aprovação de Dependentes</span>
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Confira a documentação comprobatória enviada pelos associados antes de
-          ativar os dependentes na carteira digital.
-        </p>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Aprovação de dependentes"
+        description="Confira a documentação comprobatória enviada pelos associados antes de ativar os dependentes na carteira digital."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Dependentes", href: "/portal/dependentes" },
+          { label: "Aprovação" },
+        ]}
+      />
+
+      {/* Summary KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MetricSparkCard
+          label="Aguardando análise"
+          value={loading ? "..." : counts.pending}
+          subtitle="Solicitações pendentes"
+          icon={<Clock className="h-4 w-4 text-amber-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Aprovados"
+          value={loading ? "..." : counts.approved}
+          subtitle="Ativos na carteira digital"
+          icon={<CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+          loading={loading}
+        />
+        <MetricSparkCard
+          label="Rejeitados"
+          value={loading ? "..." : counts.rejected}
+          subtitle="Aguardando correção"
+          icon={<XCircle className="h-4 w-4 text-rose-600" />}
+          loading={loading}
+        />
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
+      {/* Filter Tabs (Segmented Control) */}
+      <div className="inline-flex flex-wrap bg-white p-1 rounded-xl border border-[#E6E8F0] gap-1">
         {(
           [
             { key: "PENDENTE", label: `Pendentes (${counts.pending})` },
@@ -263,10 +297,10 @@ export default function AprovacaoDependentesPage() {
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs transition-colors ${
                 selected
-                  ? "bg-primary text-white shadow-sm"
-                  : "bg-white text-text-secondary border border-gray-200 hover:bg-gray-50"
+                  ? "bg-[#EFF4FF] text-[#1D4ED8] font-semibold"
+                  : "text-[#4B5563] font-medium hover:bg-[#F5F6FA] hover:text-[#111827]"
               }`}
             >
               {tab.label}
@@ -278,9 +312,9 @@ export default function AprovacaoDependentesPage() {
       {successMsg && (
         <div
           role="alert"
-          className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-700 flex items-center gap-2"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-700 flex items-center gap-2.5"
         >
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -288,61 +322,59 @@ export default function AprovacaoDependentesPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center gap-2"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs sm:text-sm text-rose-700 flex items-center gap-2.5"
         >
-          <AlertCircle className="h-5 w-5 shrink-0" />
+          <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {loading ? (
-        <Card className="p-10 flex flex-col items-center justify-center gap-3 text-text-secondary">
-          <Loader2 className="h-8 w-8 animate-spin text-accent-dark" />
-          <span className="text-sm">Carregando solicitações...</span>
-        </Card>
+        <PortalCard>
+          <PortalTableSkeleton rows={5} cols={4} />
+        </PortalCard>
       ) : items.length === 0 ? (
-        <Card className="p-10 text-center space-y-2 border-dashed border-2 border-gray-200">
-          <Clock className="h-8 w-8 text-text-muted mx-auto" />
-          <p className="font-serif font-bold text-primary">
-            Nenhum registro nesta fila
-          </p>
-          <p className="text-xs text-text-secondary">
-            Não há cadastros de dependentes para o filtro selecionado.
-          </p>
-        </Card>
+        <PortalCard className="border-dashed">
+          <div className="py-10 text-center space-y-2">
+            <Clock className="h-7 w-7 text-[#9CA3AF] mx-auto" />
+            <p className="font-semibold text-sm text-[#111827]">
+              Nenhum registro nesta fila
+            </p>
+            <p className="text-xs text-[#6B7280]">
+              Não há cadastros de dependentes para o filtro selecionado.
+            </p>
+          </div>
+        </PortalCard>
       ) : (
         <div className="space-y-4">
           {items.map((item) => {
             const badge =
               STATUS_BADGES[item.status] ?? STATUS_BADGES.PENDENTE;
             return (
-              <Card
-                key={item.id}
-                className="p-5 border border-gray-200/80 shadow-sm space-y-4"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
+              <PortalCard key={item.id} bodyClassName="p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badge.className}`}
-                      >
-                        {badge.label}
-                      </span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent/15 text-primary border border-accent/30">
-                        {RELATIONSHIP_LABELS[item.relationship] ??
-                          item.relationship}
-                      </span>
+                      <StatusBadge label={badge.label} variant={badge.variant} />
+                      <StatusBadge
+                        label={
+                          RELATIONSHIP_LABELS[item.relationship] ??
+                          item.relationship
+                        }
+                        variant="info"
+                        dot={false}
+                      />
                     </div>
-                    <h2 className="font-serif font-bold text-lg text-primary truncate">
+                    <h2 className="font-semibold text-base text-[#111827] truncate">
                       {item.name}
                     </h2>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4B5563]">
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5 text-text-muted" />
+                        <Calendar className="h-3.5 w-3.5 text-[#9CA3AF]" />
                         Nasc.: {formatUtcDate(item.birthDate)}
                       </span>
                       <span className="inline-flex items-center gap-1 font-mono">
-                        <CreditCard className="h-3.5 w-3.5 text-text-muted" />
+                        <CreditCard className="h-3.5 w-3.5 text-[#9CA3AF]" />
                         CPF: {maskCpf(item.cpf)}
                       </span>
                     </div>
@@ -351,60 +383,53 @@ export default function AprovacaoDependentesPage() {
                   {/* Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {item.documentKey ? (
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
-                        size="sm"
                         disabled={downloadingId === item.id}
                         onClick={() => handleDownloadDocument(item)}
-                        className="text-xs font-semibold"
+                        className={PORTAL_SECONDARY_BTN}
                       >
                         {downloadingId === item.id ? (
-                          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Download className="h-3.5 w-3.5 mr-1.5" />
+                          <Download className="h-3.5 w-3.5" />
                         )}
-                        Baixar Documento
-                      </Button>
+                        <span>Baixar documento</span>
+                      </button>
                     ) : (
-                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded">
-                        Sem anexo
-                      </span>
+                      <StatusBadge label="Sem anexo" variant="warning" dot={false} />
                     )}
 
-                    <Button
+                    <button
                       type="button"
-                      size="sm"
                       onClick={() => openReviewModal(item, "APROVADO")}
-                      className="bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold"
+                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                      Aprovar
-                    </Button>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Aprovar</span>
+                    </button>
 
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
                       onClick={() => openReviewModal(item, "REJEITADO")}
-                      className="text-xs font-bold text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                      className={PORTAL_DANGER_BTN}
                     >
-                      <XCircle className="h-3.5 w-3.5 mr-1.5" />
-                      Rejeitar
-                    </Button>
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>Rejeitar</span>
+                    </button>
                   </div>
                 </div>
 
                 {/* Associate & Audit Metadata */}
-                <div className="pt-3 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-gray-50/70 p-3 rounded-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#FAFBFD] border border-[#E6E8F0] p-3.5 rounded-xl">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">
-                      Associado Titular
+                    <span className="text-[11px] font-medium text-[#6B7280] block">
+                      Associado titular
                     </span>
-                    <p className="font-semibold text-primary">
+                    <p className="font-semibold text-[#111827]">
                       {item.user.name}
                     </p>
-                    <p className="text-text-secondary">
+                    <p className="text-[#4B5563]">
                       {item.user.org || "Órgão n/d"} • Mat.{" "}
                       {item.user.matricula || "n/d"} • CPF{" "}
                       <span className="font-mono">{maskCpf(item.user.cpf)}</span>
@@ -412,28 +437,28 @@ export default function AprovacaoDependentesPage() {
                   </div>
 
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">
-                      Última Revisão
+                    <span className="text-[11px] font-medium text-[#6B7280] block">
+                      Última revisão
                     </span>
                     {item.reviewedBy ? (
-                      <p className="text-text-secondary flex items-center gap-1">
-                        <UserCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                      <p className="text-[#4B5563] flex items-center gap-1.5">
+                        <UserCheck className="h-3.5 w-3.5 text-[#1D4ED8] shrink-0" />
                         <span>
                           {item.reviewedBy.name} ({item.reviewedBy.role}) em{" "}
                           {item.reviewedAt ? formatUtcDate(item.reviewedAt) : "---"}
                         </span>
                       </p>
                     ) : (
-                      <p className="text-text-muted">Aguardando primeira análise</p>
+                      <p className="text-[#6B7280]">Aguardando primeira análise</p>
                     )}
                     {item.reviewNotes && (
-                      <p className="text-red-700 font-medium mt-1">
+                      <p className="text-rose-700 font-medium mt-1">
                         Obs.: {item.reviewNotes}
                       </p>
                     )}
                   </div>
                 </div>
-              </Card>
+              </PortalCard>
             );
           })}
         </div>
@@ -442,49 +467,49 @@ export default function AprovacaoDependentesPage() {
       {/* Review Decision Modal */}
       {reviewTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#071A2D]/45 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="review-modal-title"
         >
-          <Card className="w-full max-w-md bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="w-full max-w-md bg-white rounded-xl border border-[#E6E8F0] shadow-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#F0F1F6] flex items-center justify-between">
               <h2
                 id="review-modal-title"
-                className="font-serif font-bold text-lg text-primary"
+                className="font-semibold text-base text-[#111827]"
               >
                 {decision === "APROVADO"
-                  ? "Aprovar Dependente"
-                  : "Rejeitar Dependente"}
+                  ? "Aprovar dependente"
+                  : "Rejeitar dependente"}
               </h2>
               <button
                 type="button"
                 onClick={() => setReviewTarget(null)}
                 aria-label="Fechar"
-                className="p-1.5 rounded-md text-text-muted hover:text-primary hover:bg-gray-100"
+                className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6FA]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            {modalError && (
-              <div
-                role="alert"
-                className="p-3 bg-red-50 border border-red-200 rounded text-xs text-red-700 flex items-start gap-2"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{modalError}</span>
-              </div>
-            )}
+            <form onSubmit={handleConfirmReview} className="p-5 space-y-4">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleConfirmReview} className="space-y-4">
-              <p className="text-sm text-text-secondary leading-relaxed">
+              <p className="text-sm text-[#4B5563] leading-relaxed">
                 {decision === "APROVADO" ? (
                   <>
                     Confirma que a documentação de{" "}
-                    <strong className="text-primary">{reviewTarget.name}</strong>{" "}
+                    <strong className="text-[#111827]">{reviewTarget.name}</strong>{" "}
                     foi conferida e aprova sua ativação na carteira digital de{" "}
-                    <strong className="text-primary">
+                    <strong className="text-[#111827]">
                       {reviewTarget.user.name}
                     </strong>
                     ?
@@ -492,23 +517,20 @@ export default function AprovacaoDependentesPage() {
                 ) : (
                   <>
                     Informe ao associado{" "}
-                    <strong className="text-primary">
+                    <strong className="text-[#111827]">
                       {reviewTarget.user.name}
                     </strong>{" "}
                     o motivo da rejeição para{" "}
-                    <strong className="text-primary">{reviewTarget.name}</strong>{" "}
+                    <strong className="text-[#111827]">{reviewTarget.name}</strong>{" "}
                     (ex.: documento ilegível ou vínculo não comprovado).
                   </>
                 )}
               </p>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="review-notes"
-                  className="text-sm font-semibold text-text-primary"
-                >
+              <div className="flex flex-col">
+                <label htmlFor="review-notes" className={PORTAL_LABEL_CLS}>
                   {decision === "REJEITADO"
-                    ? "Motivo da Rejeição *"
+                    ? "Motivo da rejeição *"
                     : "Observação (opcional)"}
                 </label>
                 <textarea
@@ -523,42 +545,42 @@ export default function AprovacaoDependentesPage() {
                       ? "Descreva o que precisa ser corrigido no documento..."
                       : "Observação interna opcional..."
                   }
-                  className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                  className="w-full rounded-lg border border-[#D8DCE6] bg-white px-3 py-2 text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#F0F1F6]">
+                <button
                   type="button"
-                  variant="outline"
                   onClick={() => setReviewTarget(null)}
                   disabled={submitting}
+                  className={PORTAL_SECONDARY_BTN}
                 >
                   Cancelar
-                </Button>
-                <Button
+                </button>
+                <button
                   type="submit"
                   disabled={submitting}
                   className={
                     decision === "APROVADO"
-                      ? "bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs uppercase tracking-widest"
-                      : "bg-red-600 text-white hover:bg-red-700 font-bold text-xs uppercase tracking-widest"
+                      ? "inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors"
+                      : PORTAL_DANGER_SOLID_BTN
                   }
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                      Salvando...
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Salvando...</span>
                     </>
                   ) : decision === "APROVADO" ? (
-                    "Confirmar Aprovação"
+                    "Confirmar aprovação"
                   ) : (
-                    "Confirmar Rejeição"
+                    "Confirmar rejeição"
                   )}
-                </Button>
+                </button>
               </div>
             </form>
-          </Card>
+          </div>
         </div>
       )}
     </div>

@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Printer, CreditCard, ShieldCheck, HelpCircle, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,6 +8,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { usePortalUser } from "../../PortalUserContext";
 import { apiFetch } from "@/lib/api";
 import type { Dependent, DependentRelationship } from "@/lib/types";
+import {
+  PortalPageHeader,
+  PortalCard,
+  StatusBadge,
+  PORTAL_PRIMARY_BTN,
+} from "@/components/portal/ui";
 
 const RELATIONSHIP_LABELS: Record<DependentRelationship, string> = {
   CONJUGE: "Cônjuge",
@@ -136,83 +140,85 @@ export default function CarteiraPage() {
       `}</style>
 
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 no-print">
-        <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-            Carteira Virtual
-          </h1>
-          <p className="text-sm text-text-secondary mt-1">
-            Sua identificação oficial de associado ASSEC sempre com você.
-          </p>
-        </div>
-        {isProfileComplete && (
-          <div className="flex gap-2">
-            <Button
+      <PortalPageHeader
+        className="no-print"
+        title="Carteira virtual"
+        description="Sua identificação oficial de associado ASSEC sempre com você."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Carteira virtual" },
+        ]}
+        actions={
+          isProfileComplete ? (
+            <button
+              type="button"
               onClick={handlePrint}
-              className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-4 py-2.5 shadow border-none"
+              className={PORTAL_PRIMARY_BTN}
             >
-              <Printer className="h-4 w-4 mr-2" />
-              Imprimir / Salvar PDF
-            </Button>
-          </div>
-        )}
-      </div>
+              <Printer className="h-3.5 w-3.5" />
+              <span>Imprimir / salvar PDF</span>
+            </button>
+          ) : undefined
+        }
+      />
 
       {!isProfileComplete ? (
-        <Card className="p-6 sm:p-8 max-w-2xl mx-auto border-t-4 border-t-accent text-center space-y-6 shadow-md">
-          <div className="mx-auto p-3 bg-accent/10 text-accent-dark rounded-full w-fit">
-            <CreditCard className="h-12 w-12" />
-          </div>
-          <div className="space-y-2 text-center">
-            <h2 className="font-serif font-bold text-xl sm:text-2xl text-primary">
-              Carteirinha Bloqueada - Cadastro Incompleto
-            </h2>
-            <p className="text-sm text-text-secondary max-w-md mx-auto leading-relaxed">
-              Para gerar a sua carteirinha virtual por completo, é obrigatório possuir todos os seguintes dados cadastrados no sistema: <strong>CPF, RG, Matrícula e Cargo/Organização</strong>.
-            </p>
-          </div>
+        <PortalCard className="max-w-2xl mx-auto">
+          <div className="py-4 text-center space-y-5">
+            <div className="mx-auto h-12 w-12 bg-[#EFF4FF] text-[#1D4ED8] rounded-xl flex items-center justify-center">
+              <CreditCard className="h-6 w-6" />
+            </div>
+            <div className="space-y-1.5 text-center">
+              <h2 className="font-semibold text-lg text-[#111827]">
+                Carteirinha bloqueada — cadastro incompleto
+              </h2>
+              <p className="text-sm text-[#6B7280] max-w-md mx-auto leading-relaxed">
+                Para gerar a sua carteirinha virtual por completo, é obrigatório possuir todos os seguintes dados cadastrados no sistema: <strong>CPF, RG, Matrícula e Cargo/Organização</strong>.
+              </p>
+            </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-5 max-w-md mx-auto text-left space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-text-primary">
-              Campos obrigatórios ausentes:
-            </h3>
-            <ul className="space-y-1.5 text-xs font-semibold">
-              {(!user.cpf || user.cpf.trim() === "") && (
-                <li className="text-red-600 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-red-600 shrink-0" />
-                  <span>CPF Ausente</span>
-                </li>
-              )}
-              {(!user.rg || user.rg.trim() === "") && (
-                <li className="text-red-600 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-red-600 shrink-0" />
-                  <span>RG Ausente</span>
-                </li>
-              )}
-              {(!user.matricula || user.matricula.trim() === "") && (
-                <li className="text-red-600 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-red-600 shrink-0" />
-                  <span>Matrícula Ausente</span>
-                </li>
-              )}
-              {(!user.org || user.org.trim() === "") && (
-                <li className="text-red-600 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-red-600 shrink-0" />
-                  <span>Cargo / Patente Ausente</span>
-                </li>
-              )}
-            </ul>
-          </div>
+            <div className="bg-[#FAFBFD] border border-[#E6E8F0] rounded-xl p-4 max-w-md mx-auto text-left space-y-2.5">
+              <h3 className="text-xs font-semibold text-[#111827]">
+                Campos obrigatórios ausentes:
+              </h3>
+              <ul className="space-y-1.5 text-xs font-medium">
+                {(!user.cpf || user.cpf.trim() === "") && (
+                  <li className="text-rose-600 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-rose-600 shrink-0" />
+                    <span>CPF ausente</span>
+                  </li>
+                )}
+                {(!user.rg || user.rg.trim() === "") && (
+                  <li className="text-rose-600 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-rose-600 shrink-0" />
+                    <span>RG ausente</span>
+                  </li>
+                )}
+                {(!user.matricula || user.matricula.trim() === "") && (
+                  <li className="text-rose-600 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-rose-600 shrink-0" />
+                    <span>Matrícula ausente</span>
+                  </li>
+                )}
+                {(!user.org || user.org.trim() === "") && (
+                  <li className="text-rose-600 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-rose-600 shrink-0" />
+                    <span>Cargo / patente ausente</span>
+                  </li>
+                )}
+              </ul>
+            </div>
 
-          <div className="text-xs text-text-muted leading-relaxed max-w-md mx-auto text-center border-t border-gray-100 pt-5">
-            Como estes dados são bloqueados para autoedição por motivos de segurança institucional, por favor entre em contato com a secretaria da ASSEC para regularizar seu cadastro:
-            <div className="mt-3 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-6 font-bold text-primary">
-              <a href="tel:85999411411" className="hover:text-accent-dark transition-colors">(85) 99941-1411</a>
-              <span className="hidden sm:inline text-gray-300">|</span>
-              <a href="mailto:contato@assecce.com.br" className="hover:text-accent-dark transition-colors">contato@assecce.com.br</a>
+            <div className="text-xs text-[#6B7280] leading-relaxed max-w-md mx-auto text-center border-t border-[#F0F1F6] pt-4">
+              Como estes dados são bloqueados para autoedição por motivos de segurança institucional, por favor entre em contato com a secretaria da ASSEC para regularizar seu cadastro:
+              <div className="mt-2.5 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-5 font-semibold text-[#111827]">
+                <a href="tel:85999411411" className="hover:text-[#1D4ED8] transition-colors">(85) 99941-1411</a>
+                <span className="hidden sm:inline text-[#D8DCE6]">|</span>
+                <a href="mailto:contato@assecce.com.br" className="hover:text-[#1D4ED8] transition-colors">contato@assecce.com.br</a>
+              </div>
             </div>
           </div>
-        </Card>
+        </PortalCard>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
           {/* Printable Area containing Front and Back Cards */}
@@ -424,53 +430,51 @@ export default function CarteiraPage() {
           </div>
 
           {/* Card info & download guides */}
-          <div className="no-print col-span-1 space-y-6">
-            <Card className="p-6">
-              <h2 className="font-serif font-bold text-lg text-primary mb-4 flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-accent-dark" />
-                <span>Instruções de Uso</span>
-              </h2>
-              <div className="space-y-4 text-sm text-text-secondary text-left leading-relaxed">
-                <p>
-                  Sua carteira digital contém dados cruciais para validar sua afiliação ativamente perante os parceiros da ASSEC.
+          <div className="no-print col-span-1 space-y-5">
+            <PortalCard
+              title="Instruções de uso"
+              icon={<ShieldCheck className="h-4 w-4 text-[#1D4ED8]" />}
+            >
+              <div className="space-y-3.5 text-sm text-[#4B5563] text-left leading-relaxed">
+                <p className="text-xs">
+                  Sua carteira digital contém dados para validar sua afiliação perante os parceiros da ASSEC.
                 </p>
                 <div className="flex items-start gap-2.5">
-                  <div className="h-5 w-5 bg-accent/10 rounded-full flex items-center justify-center text-accent-dark shrink-0 font-bold text-xs mt-0.5">1</div>
-                  <p className="text-xs">Apresente-a diretamente no smartphone para obter descontos em pousadas credenciadas.</p>
+                  <div className="h-5 w-5 bg-[#EFF4FF] rounded-full flex items-center justify-center text-[#1D4ED8] shrink-0 font-semibold text-xs mt-0.5">1</div>
+                  <p className="text-xs">Apresente-a diretamente no smartphone para obter descontos em pousadas e convênios credenciados.</p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <div className="h-5 w-5 bg-accent/10 rounded-full flex items-center justify-center text-accent-dark shrink-0 font-bold text-xs mt-0.5">2</div>
-                  <p className="text-xs">Para salvar como arquivo (PDF) ou imprimir fisicamente, clique no botão superior e selecione &quot;Salvar como PDF&quot; nas opções de destino da impressora.</p>
+                  <div className="h-5 w-5 bg-[#EFF4FF] rounded-full flex items-center justify-center text-[#1D4ED8] shrink-0 font-semibold text-xs mt-0.5">2</div>
+                  <p className="text-xs">Para salvar em PDF ou imprimir, clique no botão superior e selecione &quot;Salvar como PDF&quot; nas opções de impressão.</p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <div className="h-5 w-5 bg-accent/10 rounded-full flex items-center justify-center text-accent-dark shrink-0 font-bold text-xs mt-0.5">3</div>
-                  <p className="text-xs">Certifique-se de que sua foto de perfil está cadastrada para que ela conste no documento oficial impresso.</p>
+                  <div className="h-5 w-5 bg-[#EFF4FF] rounded-full flex items-center justify-center text-[#1D4ED8] shrink-0 font-semibold text-xs mt-0.5">3</div>
+                  <p className="text-xs">Verifique com a administração se sua foto oficial está cadastrada no documento.</p>
                 </div>
               </div>
-            </Card>
+            </PortalCard>
 
-            <Card className="p-6 bg-primary-light/5 border border-primary-light/10 text-left">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="font-serif font-bold text-base text-primary flex items-center gap-1.5">
-                  <Users className="h-4.5 w-4.5 text-accent-dark" />
-                  <span>Dependentes Cobertos ({dependents.length})</span>
-                </h3>
+            <PortalCard
+              title={`Dependentes cobertos (${dependents.length})`}
+              icon={<Users className="h-4 w-4 text-[#1D4ED8]" />}
+              action={
                 <Link
                   href="/portal/dependentes"
-                  className="text-[11px] font-bold uppercase tracking-wider text-accent-dark hover:underline"
+                  className="text-xs font-medium text-[#1D4ED8] hover:underline"
                 >
                   Gerenciar
                 </Link>
-              </div>
+              }
+            >
               {dependents.length === 0 ? (
-                <p className="text-xs text-text-secondary leading-relaxed">
+                <p className="text-xs text-[#6B7280] leading-relaxed">
                   Nenhum dependente aprovado vinculado.{" "}
-                  <Link href="/portal/dependentes" className="text-primary font-semibold underline">
+                  <Link href="/portal/dependentes" className="text-[#1D4ED8] font-medium hover:underline">
                     Cadastrar dependentes
                   </Link>{" "}
                   para estender seus benefícios.
                   {pendingDependentsCount > 0 && (
-                    <span className="block mt-1 text-amber-700 font-medium">
+                    <span className="block mt-1.5 text-amber-700 font-medium">
                       ({pendingDependentsCount} aguardando análise de documentação)
                     </span>
                   )}
@@ -480,29 +484,30 @@ export default function CarteiraPage() {
                   {dependents.map((dep) => (
                     <li
                       key={dep.id}
-                      className="flex items-center justify-between py-1.5 px-2.5 rounded bg-white border border-gray-200/70"
+                      className="flex items-center justify-between py-2 px-3 rounded-lg bg-[#FAFBFD] border border-[#E6E8F0]"
                     >
-                      <span className="font-semibold text-primary truncate pr-2">
+                      <span className="font-medium text-[#111827] truncate pr-2">
                         {dep.name}
                       </span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-accent-dark shrink-0">
-                        {RELATIONSHIP_LABELS[dep.relationship] ?? dep.relationship}
-                      </span>
+                      <StatusBadge
+                        label={RELATIONSHIP_LABELS[dep.relationship] ?? dep.relationship}
+                        variant="info"
+                        dot={false}
+                      />
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </PortalCard>
 
-            <Card className="p-6 bg-primary-light/5 border border-primary-light/10 text-left">
-              <h3 className="font-serif font-bold text-base text-primary mb-2 flex items-center gap-1.5">
-                <HelpCircle className="h-4.5 w-4.5 text-accent" />
-                <span>Precisando de ajuda?</span>
-              </h3>
-              <p className="text-xs text-text-secondary leading-relaxed">
-                Caso seus dados cadastrais (CPF, RG, Matrícula) estejam incorretos ou desatualizados, por favor atualize em seu perfil ou solicite assistência diretamente na secretaria da associação.
+            <PortalCard
+              title="Precisando de ajuda?"
+              icon={<HelpCircle className="h-4 w-4 text-[#1D4ED8]" />}
+            >
+              <p className="text-xs text-[#4B5563] leading-relaxed">
+                Caso seus dados cadastrais (CPF, RG, Matrícula) estejam incorretos ou desatualizados, solicite assistência diretamente na secretaria da associação.
               </p>
-            </Card>
+            </PortalCard>
           </div>
         </div>
       )}

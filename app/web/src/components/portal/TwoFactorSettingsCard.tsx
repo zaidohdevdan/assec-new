@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
 import { QRCodeSVG } from "qrcode.react";
@@ -17,6 +15,16 @@ import {
   Check,
   RefreshCw,
 } from "lucide-react";
+import {
+  PortalCard,
+  StatusBadge,
+  SettingsRowList,
+  SettingsRow,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+  PORTAL_DANGER_SOLID_BTN,
+} from "@/components/portal/ui";
 
 interface TwoFactorStatusResponse {
   enabled: boolean;
@@ -205,34 +213,21 @@ export function TwoFactorSettingsCard() {
   };
 
   return (
-    <Card className="p-6 sm:p-8 border-t-4 border-t-accent">
-      <div className="border-b border-gray-100 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-accent-dark" />
-            <span>Autenticação em Dois Fatores (2FA)</span>
-          </h2>
-          <p className="text-xs text-text-secondary mt-1">
-            Proteção extra recomendada para contas administrativas (Google
-            Authenticator, Authy, Microsoft Authenticator).
-          </p>
-        </div>
-
-        <span
-          className={`self-start sm:self-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-            status.enabled
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-amber-100 text-amber-800"
-          }`}
-        >
-          {status.enabled ? "2FA Ativado" : "2FA Desativado"}
-        </span>
-      </div>
-
+    <PortalCard
+      title="Autenticação em dois fatores (2FA)"
+      description="Proteção extra recomendada para contas administrativas (Google Authenticator, Authy, Microsoft Authenticator)."
+      icon={<KeyRound className="h-4 w-4 text-[#1D4ED8]" />}
+      action={
+        <StatusBadge
+          label={status.enabled ? "2FA ativado" : "2FA desativado"}
+          variant={status.enabled ? "success" : "warning"}
+        />
+      }
+    >
       {successMsg && (
         <div
           role="alert"
-          className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
+          className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
@@ -242,7 +237,7 @@ export function TwoFactorSettingsCard() {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded text-xs sm:text-sm text-red-700 flex items-center gap-2"
+          className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -250,42 +245,40 @@ export function TwoFactorSettingsCard() {
       )}
 
       {recoveryCodes && (
-        <div className="mb-5 p-4 rounded-lg bg-amber-50 border border-amber-300 space-y-3">
+        <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="font-bold text-xs uppercase tracking-wider text-amber-900">
-                Códigos de Recuperação (uso único)
+              <h3 className="font-semibold text-xs text-amber-900">
+                Códigos de recuperação (uso único)
               </h3>
               <p className="text-xs text-amber-800 mt-0.5">
                 Estes códigos não serão exibidos novamente. Guarde-os em um local
                 seguro para emergências.
               </p>
             </div>
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               onClick={handleCopyRecoveryCodes}
-              className="text-xs bg-white shrink-0"
+              className={PORTAL_SECONDARY_BTN}
             >
               {copiedCodes ? (
                 <>
-                  <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                  Copiado
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Copiado</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5 mr-1" />
-                  Copiar
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copiar</span>
                 </>
               )}
-            </Button>
+            </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
             {recoveryCodes.map((c) => (
               <div
                 key={c}
-                className="bg-white border border-amber-200 rounded px-2.5 py-1.5 text-center font-bold text-primary"
+                className="bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-center font-semibold text-[#111827]"
               >
                 {c}
               </div>
@@ -295,65 +288,64 @@ export function TwoFactorSettingsCard() {
       )}
 
       {!status.enabled && !setupData && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-2.5 text-xs text-text-secondary">
-            <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-            <span>
-              Ative o 2FA para proteger dados sensíveis (CPF, matrícula e
-              documentos de associados) contra vazamento de senha.
-            </span>
-          </div>
-          <Button
-            type="button"
-            onClick={handleStartSetup}
-            disabled={busy}
-            className="bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-widest shrink-0"
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-            ) : (
-              <ShieldCheck className="h-4 w-4 mr-1.5" />
-            )}
-            Configurar 2FA
-          </Button>
-        </div>
+        <SettingsRowList>
+          <SettingsRow
+            icon={<ShieldAlert className="h-4 w-4 text-amber-600" />}
+            title="Proteção via aplicativo autenticador"
+            description="Ative o 2FA para proteger dados sensíveis (CPF, matrícula e documentos de associados) contra vazamento de senha."
+            action={
+              <button
+                type="button"
+                onClick={handleStartSetup}
+                disabled={busy}
+                className={PORTAL_PRIMARY_BTN}
+              >
+                {busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                <span>Configurar 2FA</span>
+              </button>
+            }
+          />
+        </SettingsRowList>
       )}
 
       {setupData && (
         <form onSubmit={handleConfirmEnable} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
-            <div className="flex flex-col items-center gap-2 bg-white p-4 rounded-lg border border-gray-200 w-fit mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-[#FAFBFD] p-4 rounded-xl border border-[#E6E8F0]">
+            <div className="flex flex-col items-center gap-2 bg-white p-4 rounded-xl border border-[#E6E8F0] w-fit mx-auto">
               <QRCodeSVG value={setupData.otpauthUrl} size={172} level="M" />
-              <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+              <span className="text-[11px] font-medium text-[#6B7280]">
                 Escaneie no app autenticador
               </span>
             </div>
 
-            <div className="space-y-3 text-xs text-text-secondary">
-              <p className="font-semibold text-primary">
+            <div className="space-y-3 text-xs text-[#4B5563]">
+              <p className="font-semibold text-[#111827]">
                 1. Abra seu aplicativo autenticador (Google Authenticator, Authy
                 ou equivalente) e escaneie o QR Code ao lado.
               </p>
               <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted block">
+                <span className="text-xs font-medium text-[#6B7280] block">
                   Ou digite a chave manualmente:
                 </span>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 font-mono bg-white border border-gray-200 rounded px-2.5 py-1.5 text-primary font-bold break-all">
+                  <code className="flex-1 font-mono bg-white border border-[#D8DCE6] rounded-lg px-2.5 py-1.5 text-[#111827] font-semibold break-all">
                     {setupData.secret}
                   </code>
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
                     onClick={handleCopySecret}
+                    className={PORTAL_SECONDARY_BTN}
                   >
                     {copiedSecret ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
-                  </Button>
+                  </button>
                 </div>
               </div>
               <p>
@@ -365,7 +357,7 @@ export function TwoFactorSettingsCard() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Senha Atual *"
+              label="Senha atual *"
               type="password"
               value={setupPassword}
               onChange={(e) => setSetupPassword(e.target.value)}
@@ -373,7 +365,7 @@ export function TwoFactorSettingsCard() {
               required
             />
             <Input
-              label="Código do Aplicativo (6 dígitos) *"
+              label="Código do aplicativo (6 dígitos) *"
               value={setupCode}
               onChange={(e) =>
                 setSetupCode(e.target.value.replace(/\D/g, "").slice(0, 6))
@@ -385,89 +377,91 @@ export function TwoFactorSettingsCard() {
             />
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-[#F0F1F6]">
+            <button
               type="button"
-              variant="outline"
               onClick={() => setSetupData(null)}
               disabled={busy}
+              className={PORTAL_SECONDARY_BTN}
             >
               Cancelar
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
               disabled={busy}
-              className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest border-none"
+              className={PORTAL_PRIMARY_BTN}
             >
               {busy ? (
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <ShieldCheck className="h-4 w-4 mr-1.5" />
+                <ShieldCheck className="h-3.5 w-3.5" />
               )}
-              Ativar 2FA
-            </Button>
+              <span>Ativar 2FA</span>
+            </button>
           </div>
         </form>
       )}
 
       {status.enabled && manageMode === "none" && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-text-secondary space-y-1">
-            <p className="flex items-center gap-1.5 text-emerald-700 font-semibold">
-              <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>Sua conta administrativa está protegida com TOTP.</span>
-            </p>
-            <p>
-              Códigos de recuperação restantes:{" "}
-              <strong className="text-primary">
-                {status.remainingRecoveryCodes}
-              </strong>
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setManageMode("regenerate");
-                setManagePassword("");
-                setManageCode("");
-                setErrorMsg(null);
-              }}
-              className="text-xs font-semibold"
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              Gerar Novos Códigos
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setManageMode("disable");
-                setManagePassword("");
-                setManageCode("");
-                setErrorMsg(null);
-              }}
-              className="text-xs font-semibold text-red-600 border-red-200 hover:bg-red-50"
-            >
-              Desativar 2FA
-            </Button>
-          </div>
-        </div>
+        <SettingsRowList>
+          <SettingsRow
+            icon={<ShieldCheck className="h-4 w-4 text-emerald-600" />}
+            title="Autenticação TOTP ativa"
+            description="Sua conta administrativa solicita um código temporário no login."
+            meta={<StatusBadge label="Protegido" variant="success" />}
+          />
+          <SettingsRow
+            icon={<RefreshCw className="h-4 w-4 text-[#1D4ED8]" />}
+            title="Códigos de recuperação"
+            description={`${status.remainingRecoveryCodes} código(s) restante(s) para acesso de emergência.`}
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setManageMode("regenerate");
+                  setManagePassword("");
+                  setManageCode("");
+                  setErrorMsg(null);
+                }}
+                className={PORTAL_SECONDARY_BTN}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Gerar novos códigos</span>
+              </button>
+            }
+          />
+          <SettingsRow
+            icon={<ShieldAlert className="h-4 w-4 text-rose-600" />}
+            title="Desativar autenticação em dois fatores"
+            description="Remove a exigência de código TOTP ao entrar nesta conta."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setManageMode("disable");
+                  setManagePassword("");
+                  setManageCode("");
+                  setErrorMsg(null);
+                }}
+                className={PORTAL_DANGER_BTN}
+              >
+                Desativar 2FA
+              </button>
+            }
+          />
+        </SettingsRowList>
       )}
 
       {status.enabled && manageMode !== "none" && (
-        <form onSubmit={handleManageSubmit} className="space-y-4 pt-2">
-          <p className="text-xs font-semibold text-primary">
+        <form onSubmit={handleManageSubmit} className="space-y-4 pt-1">
+          <p className="text-xs font-medium text-[#374151]">
             {manageMode === "disable"
               ? "Para desativar o 2FA, confirme sua senha atual e informe um código TOTP (ou código de recuperação):"
               : "Para gerar 8 novos códigos de recuperação (invalidando os anteriores), confirme sua senha e informe o código de 6 dígitos do aplicativo:"}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Senha Atual *"
+              label="Senha atual *"
               type="password"
               value={managePassword}
               onChange={(e) => setManagePassword(e.target.value)}
@@ -477,8 +471,8 @@ export function TwoFactorSettingsCard() {
             <Input
               label={
                 manageMode === "disable"
-                  ? "Código TOTP ou Recuperação *"
-                  : "Código do Aplicativo (6 dígitos) *"
+                  ? "Código TOTP ou recuperação *"
+                  : "Código do aplicativo (6 dígitos) *"
               }
               value={manageCode}
               onChange={(e) => setManageCode(e.target.value)}
@@ -487,32 +481,34 @@ export function TwoFactorSettingsCard() {
               required
             />
           </div>
-          <div className="flex justify-end gap-2">
-            <Button
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-[#F0F1F6]">
+            <button
               type="button"
-              variant="outline"
               onClick={() => setManageMode("none")}
               disabled={busy}
+              className={PORTAL_SECONDARY_BTN}
             >
               Cancelar
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
               disabled={busy}
               className={
                 manageMode === "disable"
-                  ? "bg-red-600 text-white hover:bg-red-700 font-bold text-xs uppercase tracking-widest"
-                  : "bg-primary text-white hover:bg-primary-light font-bold text-xs uppercase tracking-widest"
+                  ? PORTAL_DANGER_SOLID_BTN
+                  : PORTAL_PRIMARY_BTN
               }
             >
-              {busy && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
-              {manageMode === "disable"
-                ? "Confirmar Desativação"
-                : "Gerar Códigos"}
-            </Button>
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>
+                {manageMode === "disable"
+                  ? "Confirmar desativação"
+                  : "Gerar códigos"}
+              </span>
+            </button>
           </div>
         </form>
       )}
-    </Card>
+    </PortalCard>
   );
 }

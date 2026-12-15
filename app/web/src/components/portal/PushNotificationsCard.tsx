@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import {
   Bell,
@@ -13,6 +11,15 @@ import {
   Send,
   Smartphone,
 } from "lucide-react";
+import {
+  PortalCard,
+  StatusBadge,
+  SettingsRowList,
+  SettingsRow,
+  PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
+  PORTAL_DANGER_BTN,
+} from "@/components/portal/ui";
 
 interface PushConfigResponse {
   configured: boolean;
@@ -206,35 +213,23 @@ export function PushNotificationsCard() {
   };
 
   return (
-    <Card className="p-6 sm:p-8">
-      <div className="border-b border-gray-100 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-            <Bell className="h-5 w-5 text-accent-dark" />
-            <span>Notificações Push no Dispositivo</span>
-          </h2>
-          <p className="text-xs text-text-secondary mt-1">
-            Receba avisos instantâneos sobre notícias oficiais, agendamentos e status de dependentes.
-          </p>
-        </div>
-
-        {!loading && (
-          <span
-            className={`self-start sm:self-center text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-              hasLocalSubscription
-                ? "bg-emerald-100 text-emerald-800"
-                : "bg-gray-100 text-gray-600"
-            }`}
-          >
-            {hasLocalSubscription ? "Ativo neste dispositivo" : "Desativado"}
-          </span>
-        )}
-      </div>
-
+    <PortalCard
+      title="Notificações push no dispositivo"
+      description="Receba avisos instantâneos sobre notícias oficiais, agendamentos e status de dependentes."
+      icon={<Bell className="h-4 w-4 text-[#1D4ED8]" />}
+      action={
+        !loading ? (
+          <StatusBadge
+            label={hasLocalSubscription ? "Ativo neste dispositivo" : "Desativado"}
+            variant={hasLocalSubscription ? "success" : "neutral"}
+          />
+        ) : undefined
+      }
+    >
       {statusMsg && (
         <div
           role="alert"
-          className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
+          className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{statusMsg}</span>
@@ -244,7 +239,7 @@ export function PushNotificationsCard() {
       {errorMsg && (
         <div
           role="alert"
-          className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded text-xs sm:text-sm text-red-700 flex items-center gap-2"
+          className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
@@ -252,7 +247,7 @@ export function PushNotificationsCard() {
       )}
 
       {isIOS && !isStandalone && (
-        <div className="mb-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+        <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
           <Smartphone className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
           <span>
             No iPhone/iPad (iOS), a Apple exige que você abra o site pelo{" "}
@@ -263,79 +258,71 @@ export function PushNotificationsCard() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-xs text-text-muted py-2">
-          <Loader2 className="h-4 w-4 animate-spin" />
+        <div className="flex items-center gap-2 text-xs text-[#6B7280] py-2">
+          <Loader2 className="h-4 w-4 animate-spin text-[#1D4ED8]" />
           <span>Verificando suporte a notificações...</span>
         </div>
       ) : !supported ? (
-        <p className="text-xs text-text-secondary">
+        <p className="text-xs text-[#4B5563]">
           Este navegador ou contexto não oferece suporte a notificações Web Push.
         </p>
       ) : !config?.configured ? (
-        <p className="text-xs text-text-secondary">
+        <p className="text-xs text-[#4B5563]">
           As notificações Push aguardam configuração das chaves VAPID no servidor.
         </p>
       ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-text-secondary space-y-1">
-            <p>
-              Permissão do navegador:{" "}
-              <strong className="text-primary">
-                {permission === "granted"
-                  ? "Autorizada"
-                  : permission === "denied"
-                  ? "Bloqueada"
-                  : "Não solicitada"}
-              </strong>
-            </p>
-            <p>
-              Dispositivos vinculados à sua conta:{" "}
-              <strong className="text-primary">{config.subscribedCount}</strong>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {!hasLocalSubscription ? (
-              <Button
-                type="button"
-                onClick={handleEnable}
-                disabled={busy}
-                className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest border-none"
-              >
-                {busy ? (
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                ) : (
-                  <Bell className="h-4 w-4 mr-1.5" />
-                )}
-                Ativar Notificações
-              </Button>
-            ) : (
-              <>
-                <Button
+        <SettingsRowList>
+          <SettingsRow
+            icon={<Bell className="h-4 w-4 text-[#1D4ED8]" />}
+            title="Alertas neste navegador"
+            description={`Permissão: ${
+              permission === "granted"
+                ? "Autorizada"
+                : permission === "denied"
+                ? "Bloqueada"
+                : "Não solicitada"
+            } · ${config.subscribedCount} dispositivo(s) vinculado(s) à sua conta`}
+            action={
+              !hasLocalSubscription ? (
+                <button
                   type="button"
-                  variant="outline"
-                  onClick={handleSendTest}
+                  onClick={handleEnable}
                   disabled={busy}
-                  className="text-xs font-semibold"
+                  className={PORTAL_PRIMARY_BTN}
                 >
-                  <Send className="h-3.5 w-3.5 mr-1.5" />
-                  Testar Alerta
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleDisable}
-                  disabled={busy}
-                  className="text-xs font-semibold text-red-600 border-red-200 hover:bg-red-50"
-                >
-                  <BellOff className="h-3.5 w-3.5 mr-1.5" />
-                  Desativar neste aparelho
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Bell className="h-3.5 w-3.5" />
+                  )}
+                  <span>Ativar notificações</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSendTest}
+                    disabled={busy}
+                    className={PORTAL_SECONDARY_BTN}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>Testar alerta</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDisable}
+                    disabled={busy}
+                    className={PORTAL_DANGER_BTN}
+                  >
+                    <BellOff className="h-3.5 w-3.5" />
+                    <span>Desativar</span>
+                  </button>
+                </div>
+              )
+            }
+          />
+        </SettingsRowList>
       )}
-    </Card>
+    </PortalCard>
   );
 }
