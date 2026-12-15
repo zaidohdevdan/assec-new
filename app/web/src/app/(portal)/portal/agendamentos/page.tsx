@@ -25,6 +25,9 @@ import {
   UserCheck,
   Mail,
   FileText,
+  CalendarPlus,
+  Download,
+  Bell,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type {
@@ -34,6 +37,8 @@ import type {
   ScheduleSummary,
 } from "@/lib/types";
 import {
+  buildGoogleCalendarUrl,
+  downloadScheduleIcs,
   formatDateString,
   formatDateTimeBr,
   formatProfessionalName,
@@ -752,6 +757,46 @@ export default function AgendamentosPage() {
                     : "Nenhuma observação adicional foi informada nesta solicitação."}
                 </div>
               </div>
+
+              {/* Calendar Export & Reminders */}
+              {selectedSchedule.canCancel && (
+                <div className="p-3.5 rounded-xl bg-[#EFF4FF]/60 border border-[#DBEAFE] space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#1E3A8A]">
+                    <Bell className="h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                    <span>
+                      Lembretes automáticos serão enviados por e-mail e Push (24h e 1h antes).
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(() => {
+                      const gcalUrl = buildGoogleCalendarUrl(selectedSchedule);
+                      return gcalUrl ? (
+                        <a
+                          href={gcalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${PORTAL_SECONDARY_BTN} text-xs px-3 py-1.5`}
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                          <span>Google Calendar</span>
+                        </a>
+                      ) : null;
+                    })()}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (downloadScheduleIcs(selectedSchedule)) {
+                          toast.success("Arquivo .ics baixado com alarme de 1h antes.");
+                        }
+                      }}
+                      className={`${PORTAL_SECONDARY_BTN} text-xs px-3 py-1.5`}
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                      <span>Baixar .ics (Apple / Outlook)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2.5 border-t border-[#F0F1F6] pt-4">
                 <button

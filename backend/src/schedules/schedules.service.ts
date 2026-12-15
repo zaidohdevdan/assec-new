@@ -10,7 +10,10 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PushService } from '../push/push.service';
+import { MailService } from '../mail/mail.service';
+import { ConfigService } from '@nestjs/config';
 import {
+  buildScheduleIcsContent,
   compareSchedulesForDisplay,
   isSchedulePast,
   normalizeTime,
@@ -62,6 +65,8 @@ export class SchedulesService {
     private prisma: PrismaService,
     private notifications: NotificationsService,
     @Optional() private readonly pushService?: PushService,
+    @Optional() private readonly mailService?: MailService,
+    @Optional() private readonly configService?: ConfigService,
   ) {}
 
   private enrichSchedule<T extends ScheduleWithRelations>(schedule: T) {
@@ -202,21 +207,74 @@ export class SchedulesService {
     });
 
     const formattedDate = result.slot.date.split('-').reverse().join('/');
+    const normalizedTime = normalizeTime(result.slot.time);
+    const specialtyLabel = result.slot.professional.specialty || 'Serviços';
+
+    // Notify professional
     await this.notifications
       .create(
         result.slot.professionalId,
         'Novo Agendamento Confirmado',
-        `O associado ${result.schedule.user.name} agendou um atendimento de ${result.slot.professional.specialty || 'Serviços'} para o dia ${formattedDate} às ${normalizeTime(result.slot.time)}.`,
+        `O associado ${result.schedule.user.name} agendou um atendimento de ${specialtyLabel} para o dia ${formattedDate} às ${normalizedTime}.`,
       )
       .catch(() => null);
 
     await this.pushService
       ?.sendToUser(result.slot.professionalId, {
         title: 'Novo Agendamento Confirmado',
-        body: `${result.schedule.user.name} agendou para ${formattedDate} às ${normalizeTime(result.slot.time)}.`,
+        body: `${result.schedule.user.name} agendou para ${formattedDate} às ${normalizedTime}.`,
         url: '/portal/agenda',
       })
       .catch(() => null);
+
+    // Notify associate (confirmation + .ics calendar invite via email + push)
+    await this.notifications
+      .create(
+        userId,
+        'Agendamento Confirmado',
+        `Seu atendimento de ${specialtyLabel} (${result.schedule.title}) com ${result.slot.professional.name} foi confirmado para ${formattedDate} às ${normalizedTime}.`,
+      )
+      .catch(() => null);
+
+    await this.pushService
+      ?.sendToUser(userId, {
+        title: 'Agendamento Confirmado',
+        body: `${specialtyLabel} em ${formattedDate} às ${normalizedTime}. Você receberá lembretes 24h e 1h antes.`,
+        url: '/portal/agendamentos',
+      })
+      .catch(() => null);
+
+    if (result.schedule.user.email) {
+      const frontendUrl =
+        this.configService?.get<string>('FRONTEND_URL')?.trim() ||
+        'https://assecce.com.br';
+      const portalUrl = `${frontendUrl.replace(/\/+$/, '')}/portal/agendamentos`;
+      const icsContent = buildScheduleIcsContent({
+        id: result.schedule.id,
+        title: result.schedule.title,
+        type: result.schedule.type,
+        date: result.schedule.date,
+        time: normalizedTime,
+        professionalName: result.slot.professional.name,
+        info: result.schedule.info,
+      });
+
+      await this.mailService
+        ?.sendScheduleNotificationEmail({
+          kind: 'CONFIRMATION',
+          associateName: result.schedule.user.name,
+          associateEmail: result.schedule.user.email,
+          scheduleId: result.schedule.id,
+          type: result.schedule.type,
+          title: result.schedule.title,
+          dateFormatted: formattedDate,
+          time: normalizedTime,
+          professionalName: result.slot.professional.name,
+          portalUrl,
+          icsContent,
+        })
+        .catch(() => null);
+    }
 
     return this.enrichSchedule(result.schedule);
   }

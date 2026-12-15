@@ -103,11 +103,14 @@ model Schedule {
   status            String        @default("Agendado")
   cancelledBy       String?
   cancelledAt       DateTime?
+  reminder24hSentAt DateTime?
+  reminder1hSentAt  DateTime?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([userId, date])
   @@index([status])
+  @@index([status, date])
 }
 
 model Benefit {
