@@ -26,6 +26,7 @@ export default function CarteiraPage() {
   const { user } = usePortalUser();
   const [validationUrl, setValidationUrl] = React.useState("");
   const [dependents, setDependents] = React.useState<Dependent[]>([]);
+  const [pendingDependentsCount, setPendingDependentsCount] = React.useState(0);
 
   React.useEffect(() => {
     if (typeof window !== "undefined" && user?.id) {
@@ -40,7 +41,12 @@ export default function CarteiraPage() {
       .then((res) => (res.ok ? res.json() : []))
       .then((data: Dependent[]) => {
         if (active && Array.isArray(data)) {
-          setDependents(data.filter((d) => d.active));
+          setDependents(
+            data.filter((d) => d.active && d.status === "APROVADO")
+          );
+          setPendingDependentsCount(
+            data.filter((d) => d.status === "PENDENTE").length
+          );
         }
       })
       .catch(() => {
@@ -458,11 +464,16 @@ export default function CarteiraPage() {
               </div>
               {dependents.length === 0 ? (
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Nenhum dependente ativo vinculado.{" "}
+                  Nenhum dependente aprovado vinculado.{" "}
                   <Link href="/portal/dependentes" className="text-primary font-semibold underline">
                     Cadastrar dependentes
                   </Link>{" "}
                   para estender seus benefícios.
+                  {pendingDependentsCount > 0 && (
+                    <span className="block mt-1 text-amber-700 font-medium">
+                      ({pendingDependentsCount} aguardando análise de documentação)
+                    </span>
+                  )}
                 </p>
               ) : (
                 <ul className="space-y-2 text-xs">

@@ -13,19 +13,28 @@ import {
 const DATA_URL_REGEX =
   /^data:(image\/(?:webp|png|jpeg|jpg));base64,([A-Za-z0-9+/=]+)$/;
 
+const PRIVATE_DOC_DATA_URL_REGEX =
+  /^data:(application\/pdf|image\/(?:webp|png|jpeg|jpg));base64,([A-Za-z0-9+/=]+)$/;
+
 const UUID_IMAGE_FILENAME_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|png|jpg)$/;
+
+const PRIVATE_DOC_KEY_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|webp|png|jpg)$/;
 
 const LOCAL_UPLOAD_URL_REGEX =
   /^\/uploads\/(notices|benefits|avatars|photos)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|png|jpg))$/;
 
+const PRIVATE_DOC_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
 const EXT_TO_MIME: Record<
-  'webp' | 'png' | 'jpg',
-  'image/webp' | 'image/png' | 'image/jpeg'
+  'webp' | 'png' | 'jpg' | 'pdf',
+  'image/webp' | 'image/png' | 'image/jpeg' | 'application/pdf'
 > = {
   webp: 'image/webp',
   png: 'image/png',
   jpg: 'image/jpeg',
+  pdf: 'application/pdf',
 };
 
 @Injectable()
@@ -220,9 +229,15 @@ export class StorageService {
     }
 
     const ext = cleanName.split('.').pop() as 'webp' | 'png' | 'jpg';
+    const mimeType =
+      ext === 'webp'
+        ? 'image/webp'
+        : ext === 'png'
+          ? 'image/png'
+          : 'image/jpeg';
     return {
       filePath: resolved,
-      mimeType: EXT_TO_MIME[ext],
+      mimeType,
     };
   }
 
@@ -235,6 +250,142 @@ export class StorageService {
     const filename = match[2];
     const { filePath } = this.resolveSafeFile(category, filename);
 
+    try {
+      await fs.unlink(filePath);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      if (code !== 'ENOENT') {
+        throw error;
+      }
+    }
+  }
+
+  detectDocumentSignature(buffer: Buffer): {
+    mimeType: 'application/pdf' | 'image/webp' | 'image/png' | 'image/jpeg';
+    ext: 'pdf' | 'webp' | 'png' | 'jpg';
+  } | null {
+    // PDF: %PDF-
+    if (
+      buffer.length >= 5 &&
+      buffer[0] === 0x25 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x44 &&
+      buffer[3] === 0x46 &&
+      buffer[4] === 0x2d
+    ) {
+      return { mimeType: 'application/pdf', ext: 'pdf' };
+    }
+
+    return this.detectImageSignature(buffer);
+  }
+
+  async savePrivateDocument(dataUrl: string): Promise<{
+    key: string;
+    mimeType: 'application/pdf' | 'image/webp' | 'image/png' | 'image/jpeg';
+    size: number;
+  }> {
+    if (typeof dataUrl !== 'string' || !dataUrl.trim()) {
+      throw new BadRequestException('Documento comprobatório inválido.');
+    }
+
+    const trimmed = dataUrl.trim();
+    const maxEncodedLength = Math.ceil(PRIVATE_DOC_MAX_BYTES * 1.4) + 64;
+    if (trimmed.length > maxEncodedLength) {
+      throw new BadRequestException(
+        'O documento excede o limite máximo permitido (5 MB).',
+      );
+    }
+
+    const match = trimmed.match(PRIVATE_DOC_DATA_URL_REGEX);
+    if (!match) {
+      throw new BadRequestException(
+        'Formato não permitido. Envie apenas PDF, PNG, JPEG ou WebP.',
+      );
+    }
+
+    const declaredMime =
+      match[1] === 'image/jpg'
+        ? 'image/jpeg'
+        : (match[1] as
+            | 'application/pdf'
+            | 'image/webp'
+            | 'image/png'
+            | 'image/jpeg');
+    const buffer = Buffer.from(match[2], 'base64');
+
+    if (buffer.length === 0 || buffer.length > PRIVATE_DOC_MAX_BYTES) {
+      throw new BadRequestException(
+        'Tamanho do documento inválido. Limite máximo: 5 MB.',
+      );
+    }
+
+    const detected = this.detectDocumentSignature(buffer);
+    if (!detected) {
+      throw new BadRequestException(
+        'Assinatura binária inválida. Envie um arquivo PDF, PNG, JPEG ou WebP legítimo.',
+      );
+    }
+
+    if (detected.mimeType !== declaredMime) {
+      throw new BadRequestException(
+        'O tipo de arquivo declarado não corresponde ao conteúdo real do documento.',
+      );
+    }
+
+    // TODO(security): Add optional ClamAV/CDR pipeline when container RAM budget allows.
+    const key = `${randomUUID()}.${detected.ext}`;
+    const privateDir = path.resolve(this.baseDir, 'private', 'dependent-docs');
+    if (!privateDir.startsWith(this.baseDir + path.sep)) {
+      throw new BadRequestException('Diretório privado inválido.');
+    }
+
+    const targetPath = path.resolve(privateDir, key);
+    if (!targetPath.startsWith(privateDir + path.sep)) {
+      throw new BadRequestException('Caminho de documento inválido.');
+    }
+
+    await fs.mkdir(privateDir, { recursive: true, mode: 0o750 });
+    await fs.writeFile(targetPath, buffer, { mode: 0o640 });
+
+    return {
+      key,
+      mimeType: detected.mimeType,
+      size: buffer.length,
+    };
+  }
+
+  resolveSafePrivateDocument(key: string): {
+    filePath: string;
+    mimeType: 'application/pdf' | 'image/webp' | 'image/png' | 'image/jpeg';
+    ext: 'pdf' | 'webp' | 'png' | 'jpg';
+  } {
+    const cleanKey = path.basename(key);
+    if (cleanKey !== key || !PRIVATE_DOC_KEY_REGEX.test(cleanKey)) {
+      throw new BadRequestException('Identificador de documento inválido.');
+    }
+
+    const privateDir = path.resolve(this.baseDir, 'private', 'dependent-docs');
+    const resolved = path.resolve(privateDir, cleanKey);
+    if (!resolved.startsWith(privateDir + path.sep)) {
+      throw new BadRequestException('Caminho de documento não permitido.');
+    }
+
+    const ext = cleanKey.split('.').pop() as 'pdf' | 'webp' | 'png' | 'jpg';
+    return {
+      filePath: resolved,
+      mimeType: EXT_TO_MIME[ext],
+      ext,
+    };
+  }
+
+  async deletePrivateDocument(key: string | null | undefined): Promise<void> {
+    if (!key || typeof key !== 'string') return;
+    const cleanKey = path.basename(key.trim());
+    if (cleanKey !== key.trim() || !PRIVATE_DOC_KEY_REGEX.test(cleanKey)) {
+      return;
+    }
+
+    const { filePath } = this.resolveSafePrivateDocument(cleanKey);
     try {
       await fs.unlink(filePath);
     } catch (error) {

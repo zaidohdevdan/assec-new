@@ -41,6 +41,7 @@ model User {
   pageVisits PageVisit[]
   authEvents AuthEvent[]
   dependents Dependent[]
+  reviewedDependents Dependent[] @relation("DependentReviewer")
 }
 
 model AuthEvent {
@@ -239,19 +240,33 @@ enum DependentRelationship {
   OUTRO
 }
 
+enum DependentStatus {
+  PENDENTE
+  APROVADO
+  REJEITADO
+}
+
 model Dependent {
-  id           String                @id @default(uuid())
-  userId       String
-  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name         String
-  relationship DependentRelationship
-  birthDate    DateTime
-  cpf          String?
-  active       Boolean               @default(true)
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  id               String                @id @default(uuid())
+  userId           String
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  relationship     DependentRelationship
+  birthDate        DateTime
+  cpf              String?
+  status           DependentStatus       @default(PENDENTE)
+  active           Boolean               @default(false)
+  documentKey      String?
+  documentMimeType String?
+  reviewNotes      String?
+  reviewedById     String?
+  reviewedBy       User?                 @relation("DependentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt       DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
 
   @@index([userId])
+  @@index([status])
   @@unique([userId, cpf])
 }
 

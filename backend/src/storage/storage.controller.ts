@@ -22,6 +22,7 @@ import type { AuthenticatedRequest } from '../auth/auth.types';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { StorageService } from './storage.service';
 import { CATEGORY_ALLOWED_ROLES, UPLOAD_CATEGORIES } from './storage.types';
+import { UploadThrottleService } from './upload-throttle.service';
 
 const uploadBodySchema = z
   .object({
@@ -34,7 +35,10 @@ type UploadBodyDto = z.infer<typeof uploadBodySchema>;
 
 @Controller()
 export class StorageController {
-  constructor(private readonly storageService: StorageService) {}
+  constructor(
+    private readonly storageService: StorageService,
+    private readonly uploadThrottle: UploadThrottleService,
+  ) {}
 
   @Post('storage/upload')
   @UseGuards(AuthGuard)
@@ -49,6 +53,9 @@ export class StorageController {
         'Você não tem permissão para enviar arquivos nesta categoria.',
       );
     }
+
+    const ip = (req as AuthenticatedRequest & { ip?: string }).ip || 'unknown';
+    this.uploadThrottle.consume('public-image', req.user.sub, ip);
 
     return this.storageService.saveDataUrl(body.dataUrl, body.category);
   }

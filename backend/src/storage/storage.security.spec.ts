@@ -15,6 +15,7 @@ import { CsrfGuard } from '../auth/csrf.guard';
 import { UsersService } from '../users/users.service';
 import { StorageController } from './storage.controller';
 import { StorageService } from './storage.service';
+import { UploadThrottleService } from './upload-throttle.service';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const cookieParser = require('cookie-parser') as typeof import('cookie-parser');
@@ -101,6 +102,7 @@ describe('StorageController Security Flow (Auth, CSRF, RBAC, Headers & Traversal
       controllers: [StorageController],
       providers: [
         StorageService,
+        UploadThrottleService,
         AuthGuard,
         { provide: APP_GUARD, useClass: CsrfGuard },
         {

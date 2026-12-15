@@ -1,4 +1,4 @@
-import { DependentRelationship } from '@prisma/client';
+import { DependentRelationship, DependentStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export function normalizeCpf(value: string): string {
@@ -81,6 +81,16 @@ function parseIsoBirthDate(value: string): Date | null {
   return date;
 }
 
+const nameSchema = z
+  .string({ message: 'Nome do dependente é obrigatório.' })
+  .trim()
+  .min(2, 'O nome do dependente deve ter pelo menos 2 caracteres.')
+  .max(120, 'O nome do dependente deve ter no máximo 120 caracteres.');
+
+const relationshipSchema = z.nativeEnum(DependentRelationship, {
+  message: 'Grau de parentesco inválido.',
+});
+
 const birthDateSchema = z
   .string({ message: 'Data de nascimento é obrigatória.' })
   .refine((val) => parseIsoBirthDate(val) !== null, {
@@ -101,39 +111,89 @@ const optionalCpfSchema = z
     message: 'CPF do dependente inválido.',
   });
 
+// Member self-service create: REQUIRES supporting document; strips status/active/userId/review fields
 export const createDependentSchema = z
   .object({
-    name: z
-      .string({ message: 'Nome do dependente é obrigatório.' })
-      .trim()
-      .min(2, 'O nome do dependente deve ter pelo menos 2 caracteres.')
-      .max(120, 'O nome do dependente deve ter no máximo 120 caracteres.'),
-    relationship: z.nativeEnum(DependentRelationship, {
-      message: 'Grau de parentesco inválido.',
-    }),
+    name: nameSchema,
+    relationship: relationshipSchema,
     birthDate: birthDateSchema,
     cpf: optionalCpfSchema.optional(),
+    documentDataUrl: z
+      .string({
+        message: 'Envie o documento comprobatório (PDF, PNG, JPEG ou WebP).',
+      })
+      .trim()
+      .min(1, 'Envie o documento comprobatório (PDF, PNG, JPEG ou WebP).'),
   })
   .strip();
 
-export const updateDependentSchema = z
+// Member self-service edit/resubmit: NEVER allows setting status, active, or reviewNotes
+export const updateMyDependentSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, 'O nome do dependente deve ter pelo menos 2 caracteres.')
-      .max(120, 'O nome do dependente deve ter no máximo 120 caracteres.')
-      .optional(),
-    relationship: z
-      .nativeEnum(DependentRelationship, {
-        message: 'Grau de parentesco inválido.',
-      })
-      .optional(),
+    name: nameSchema.optional(),
+    relationship: relationshipSchema.optional(),
     birthDate: birthDateSchema.optional(),
     cpf: optionalCpfSchema.optional(),
+    documentDataUrl: z.string().trim().min(1).optional(),
+  })
+  .strip();
+
+export const adminCreateDependentSchema = z
+  .object({
+    name: nameSchema,
+    relationship: relationshipSchema,
+    birthDate: birthDateSchema,
+    cpf: optionalCpfSchema.optional(),
+    documentDataUrl: z.string().trim().min(1).optional(),
     active: z.boolean().optional(),
   })
   .strip();
 
+export const adminUpdateDependentSchema = z
+  .object({
+    name: nameSchema.optional(),
+    relationship: relationshipSchema.optional(),
+    birthDate: birthDateSchema.optional(),
+    cpf: optionalCpfSchema.optional(),
+    active: z.boolean().optional(),
+    status: z.nativeEnum(DependentStatus).optional(),
+    reviewNotes: z.string().trim().max(500).nullable().optional(),
+  })
+  .strip();
+
+export const reviewDependentSchema = z
+  .object({
+    decision: z.enum(['APROVADO', 'REJEITADO'], {
+      message: 'Decisão inválida. Escolha APROVADO ou REJEITADO.',
+    }),
+    reviewNotes: z
+      .string()
+      .trim()
+      .max(500, 'A observação deve ter no máximo 500 caracteres.')
+      .nullable()
+      .optional(),
+  })
+  .strip()
+  .superRefine((data, ctx) => {
+    if (
+      data.decision === 'REJEITADO' &&
+      (!data.reviewNotes || data.reviewNotes.trim().length < 5)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['reviewNotes'],
+        message:
+          'Informe o motivo da rejeição (mínimo de 5 caracteres) para orientar o associado.',
+      });
+    }
+  });
+
 export type CreateDependentDto = z.infer<typeof createDependentSchema>;
-export type UpdateDependentDto = z.infer<typeof updateDependentSchema>;
+export type UpdateMyDependentDto = z.infer<typeof updateMyDependentSchema>;
+export type AdminCreateDependentDto = z.infer<
+  typeof adminCreateDependentSchema
+>;
+export type AdminUpdateDependentDto = z.infer<
+  typeof adminUpdateDependentSchema
+>;
+export type ReviewDependentDto = z.infer<typeof reviewDependentSchema>;

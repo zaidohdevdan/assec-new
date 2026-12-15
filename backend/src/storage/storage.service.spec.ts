@@ -146,4 +146,64 @@ describe('StorageService', () => {
       service.deleteByUrl('/uploads/../../etc/passwd'),
     ).resolves.toBeUndefined();
   });
+
+  it('saves valid private documents (PDF/PNG) outside public uploads with 0640 mode and deletes safely', async () => {
+    const pdfPayload = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj', 'ascii');
+    const savedPdf = await service.savePrivateDocument(
+      `data:application/pdf;base64,${pdfPayload.toString('base64')}`,
+    );
+
+    expect(savedPdf.key).toMatch(/^[0-9a-f-]{36}\.pdf$/);
+    expect(savedPdf.mimeType).toBe('application/pdf');
+
+    const { filePath, mimeType, ext } = service.resolveSafePrivateDocument(
+      savedPdf.key,
+    );
+    expect(mimeType).toBe('application/pdf');
+    expect(ext).toBe('pdf');
+    expect(filePath).toBe(
+      path.join(tempDir, 'private', 'dependent-docs', savedPdf.key),
+    );
+
+    const stat = await fs.stat(filePath);
+    expect(stat.isFile()).toBe(true);
+    expect(stat.mode & 0o777).toBe(0o640);
+
+    await service.deletePrivateDocument(savedPdf.key);
+    await expect(fs.stat(filePath)).rejects.toThrow();
+  });
+
+  it('rejects spoofed PDFs, SVGs, oversized documents (>5 MB), and traversal keys on private docs', async () => {
+    const htmlSpoofedPdf = `data:application/pdf;base64,${Buffer.from('<script>alert(1)</script>').toString('base64')}`;
+    const svg = `data:image/svg+xml;base64,${Buffer.from('<svg onload="alert(1)"/>').toString('base64')}`;
+    const zipBytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+    const zipSpoofed = `data:application/pdf;base64,${zipBytes.toString('base64')}`;
+    const oversizedPdf = Buffer.concat([
+      Buffer.from('%PDF-1.7\n', 'ascii'),
+      Buffer.alloc(5 * 1024 * 1024 + 1024, 0x41),
+    ]);
+
+    await expect(service.savePrivateDocument(htmlSpoofedPdf)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.savePrivateDocument(svg)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.savePrivateDocument(zipSpoofed)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      service.savePrivateDocument(
+        `data:application/pdf;base64,${oversizedPdf.toString('base64')}`,
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    const validUuid = '123e4567-e89b-12d3-a456-426614174000';
+    expect(() =>
+      service.resolveSafePrivateDocument(`../${validUuid}.pdf`),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      service.resolveSafePrivateDocument(`${validUuid}.svg`),
+    ).toThrow(BadRequestException);
+  });
 });

@@ -122,6 +122,8 @@ export type DependentRelationship =
   | "MAE"
   | "OUTRO";
 
+export type DependentStatus = "PENDENTE" | "APROVADO" | "REJEITADO";
+
 export interface Dependent {
   id: string;
   userId: string;
@@ -129,9 +131,40 @@ export interface Dependent {
   relationship: DependentRelationship;
   birthDate: string;
   cpf: string | null;
+  status: DependentStatus;
   active: boolean;
+  documentKey: string | null;
+  documentMimeType: string | null;
+  reviewNotes: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DependentReviewItem extends Dependent {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    matricula: string | null;
+    org: string | null;
+    cpf: string | null;
+  };
+  reviewedBy: {
+    id: string;
+    name: string;
+    role: string;
+  } | null;
+}
+
+export interface DependentReviewQueueResponse {
+  items: DependentReviewItem[];
+  counts: {
+    pending: number;
+    approved: number;
+    rejected: number;
+  };
 }
 
 export interface PublicDependent {
