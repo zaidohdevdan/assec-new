@@ -2,13 +2,45 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Calendar, CreditCard, User, ShieldCheck, Clock, PlusCircle, Plus, Newspaper, Video, ArrowRight, TrendingUp, TrendingDown, Users, DollarSign, Activity, FileText, Heart, Loader2 } from "lucide-react";
+import {
+  Calendar,
+  CreditCard,
+  User,
+  ShieldCheck,
+  Clock,
+  PlusCircle,
+  Plus,
+  Newspaper,
+  Video,
+  ArrowRight,
+  TrendingUp,
+  TrendingDown,
+  Users,
+  DollarSign,
+  Activity,
+  FileText,
+  Heart,
+  Loader2,
+  Landmark,
+  Megaphone,
+  Terminal,
+  HeartHandshake,
+  Mail,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType, ScheduleSlot, FinancialStats } from "@/lib/types";
 import { AdminAnalyticsSection } from "@/components/analytics/AdminAnalyticsSection";
 import { usePortalUser } from "../PortalUserContext";
+import {
+  PortalPageHeader,
+  PortalCard,
+  MetricSparkCard,
+  StatusBadge,
+  SettingsRowList,
+  SettingsRow,
+  PortalTableSkeleton,
+  StatusBadgeVariant,
+} from "@/components/portal/ui";
 
 interface ScheduleItem {
   id: string;
@@ -19,6 +51,232 @@ interface ScheduleItem {
   info?: string;
   status: string;
   createdAt: string;
+}
+
+const PRIMARY_BTN_CLS =
+  "inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-medium transition-colors whitespace-nowrap";
+const SECONDARY_BTN_CLS =
+  "inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F6FA] text-[#111827] border border-[#D8DCE6] text-xs font-medium transition-colors whitespace-nowrap";
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(value);
+}
+
+function getRoleBadgeVariant(role: string): StatusBadgeVariant {
+  switch (role) {
+    case "ADMIN":
+      return "gold";
+    case "PRESIDENT":
+      return "info";
+    case "PROFESSIONAL":
+      return "info";
+    case "CONTABILIDADE":
+      return "success";
+    case "EDITOR":
+      return "warning";
+    default:
+      return "neutral";
+  }
+}
+
+function getScheduleStatusVariant(status: string): StatusBadgeVariant {
+  if (
+    status === "Confirmado" ||
+    status === "Concluído" ||
+    status === "Agendado"
+  ) {
+    return "success";
+  }
+  if (status === "Cancelado") {
+    return "danger";
+  }
+  return "warning";
+}
+
+interface MonthlyCashFlowChartProps {
+  monthlyData: NonNullable<FinancialStats["monthly"]>;
+  loading: boolean;
+}
+
+function MonthlyCashFlowChart({
+  monthlyData,
+  loading,
+}: MonthlyCashFlowChartProps) {
+  const gradientPrefix = React.useId().replace(/:/g, "");
+
+  if (loading) {
+    return <PortalTableSkeleton rows={4} cols={3} />;
+  }
+
+  if (monthlyData.length === 0) {
+    return (
+      <div className="py-10 text-center text-xs text-[#6B7280]">
+        Nenhum histórico mensal registrado até o momento.
+      </div>
+    );
+  }
+
+  const ordered = monthlyData.slice().reverse();
+  const maxVal = Math.max(
+    ...ordered.map((d) => Math.max(d.income, d.expense)),
+    1
+  );
+  const width = 500;
+  const height = 150;
+  const padding = 25;
+  const chartW = width - padding * 2;
+  const chartH = height - padding * 2;
+
+  let incomePoints = "";
+  let expensePoints = "";
+  const chartLabels: string[] = [];
+
+  ordered.forEach((d, idx) => {
+    const x = padding + (idx / Math.max(ordered.length - 1, 1)) * chartW;
+    const incomeY = height - padding - (d.income / maxVal) * chartH;
+    const expenseY = height - padding - (d.expense / maxVal) * chartH;
+    incomePoints += `${idx === 0 ? "M" : "L"} ${x} ${incomeY} `;
+    expensePoints += `${idx === 0 ? "M" : "L"} ${x} ${expenseY} `;
+    chartLabels.push(d.month);
+  });
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-[#FAFBFD] p-4 rounded-xl border border-[#E6E8F0]">
+        <svg
+          viewBox="0 0 500 150"
+          className="w-full h-auto overflow-visible"
+          role="img"
+          aria-label="Evolução do fluxo de caixa mensal"
+        >
+          <defs>
+            <linearGradient
+              id={`${gradientPrefix}-income`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop offset="0%" stopColor="#10b981" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient
+              id={`${gradientPrefix}-expense`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#f43f5e" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          <line
+            x1="25"
+            y1="25"
+            x2="475"
+            y2="25"
+            stroke="#E6E8F0"
+            strokeDasharray="3,3"
+          />
+          <line
+            x1="25"
+            y1="75"
+            x2="475"
+            y2="75"
+            stroke="#E6E8F0"
+            strokeDasharray="3,3"
+          />
+          <line
+            x1="25"
+            y1="125"
+            x2="475"
+            y2="125"
+            stroke="#D8DCE6"
+            strokeWidth="1.25"
+          />
+
+          {incomePoints && (
+            <path
+              d={`${incomePoints} L 475 125 L 25 125 Z`}
+              fill={`url(#${gradientPrefix}-income)`}
+            />
+          )}
+          {expensePoints && (
+            <path
+              d={`${expensePoints} L 475 125 L 25 125 Z`}
+              fill={`url(#${gradientPrefix}-expense)`}
+            />
+          )}
+
+          {incomePoints && (
+            <path
+              d={incomePoints}
+              fill="none"
+              stroke="#10b981"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          {expensePoints && (
+            <path
+              d={expensePoints}
+              fill="none"
+              stroke="#f43f5e"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {ordered.map((d, idx) => {
+            const x = padding + (idx / Math.max(ordered.length - 1, 1)) * chartW;
+            const incomeY = height - padding - (d.income / maxVal) * chartH;
+            const expenseY = height - padding - (d.expense / maxVal) * chartH;
+
+            return (
+              <g key={`${d.month}-${idx}`}>
+                <circle
+                  cx={x}
+                  cy={incomeY}
+                  r="3.25"
+                  className="fill-emerald-500 stroke-white stroke-2"
+                />
+                <circle
+                  cx={x}
+                  cy={expenseY}
+                  r="3.25"
+                  className="fill-rose-500 stroke-white stroke-2"
+                />
+              </g>
+            );
+          })}
+        </svg>
+
+        <div className="flex justify-between px-4 mt-2 text-[11px] font-medium text-[#6B7280]">
+          {chartLabels.map((label, i) => (
+            <span key={`${label}-${i}`}>{label}</span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-center gap-5 text-xs font-medium text-[#4B5563]">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full" />
+          Receitas
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 bg-rose-500 rounded-full" />
+          Despesas
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function PortalPage() {
@@ -104,9 +362,9 @@ export default function PortalPage() {
   if (!mounted || !user) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center bg-transparent">
-        <div className="flex flex-col items-center gap-3 text-text-secondary animate-pulse">
-          <Loader2 className="h-10 w-10 animate-spin text-accent-dark" />
-          <span className="text-xs font-semibold">Carregando visão geral...</span>
+        <div className="flex flex-col items-center gap-3 text-[#4B5563]">
+          <Loader2 className="h-9 w-9 animate-spin text-[#1D4ED8]" />
+          <span className="text-xs font-medium">Carregando visão geral...</span>
         </div>
       </div>
     );
@@ -119,146 +377,223 @@ export default function PortalPage() {
     const professionals = users.filter((u) => u.role === "PROFESSIONAL").length;
     const admins = users.filter((u) => u.role === "ADMIN").length;
 
-    // Last 5 registered users
     const recentUsers = [...users]
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      )
       .slice(0, 5);
 
     return (
-      <div className="space-y-8 animate-none">
-        {/* Welcome Hero for Admin */}
-        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-slate-700">
-          <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-            <ShieldCheck className="h-64 w-64 text-white" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-                Controle Root do Sistema
-              </span>
-              <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-                Olá, {user.name}!
-              </h1>
-              <p className="text-sm text-gray-300 mt-2 max-w-xl">
-                Você possui controle administrativo total. Gerencie associados, credencie profissionais, modifique privilégios e supervisione as contas ativas na associação.
+      <div className="space-y-6">
+        <PortalPageHeader
+          title="Visão geral"
+          description="Supervisione contas ativas, permissões, dependentes e métricas de acesso do portal ASSEC."
+          breadcrumbs={[{ label: "Portal" }, { label: "Visão geral" }]}
+          actions={
+            <>
+              <Link href="/dashboard" className={SECONDARY_BTN_CLS}>
+                <TrendingUp className="h-3.5 w-3.5" />
+                <span>Métricas</span>
+              </Link>
+              <Link href="/portal/usuarios" className={PRIMARY_BTN_CLS}>
+                <Users className="h-3.5 w-3.5" />
+                <span>Gerenciar usuários</span>
+              </Link>
+            </>
+          }
+        />
+
+        {/* Context Summary Strip (hPanel style) */}
+        <PortalCard>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold text-[#111827] truncate">
+                  Olá, {user.name}
+                </h2>
+                <StatusBadge label="Controle Root" variant="gold" />
+                <StatusBadge label="Em atividade" variant="success" />
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                Sessão administrativa autenticada ({user.email}) ·{" "}
+                <span className="font-medium text-[#374151]">
+                  {loading ? "..." : `${totalUsers} contas registradas`}
+                </span>
               </p>
             </div>
-            <Link href="/portal/usuarios">
-              <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-                <User className="h-4 w-4 mr-2" />
-                Gerenciar Usuários
-              </Button>
-            </Link>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/portal/dependentes/aprovacao"
+                className={SECONDARY_BTN_CLS}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Aprovar dependentes</span>
+              </Link>
+              <Link href="/portal/terminal" className={SECONDARY_BTN_CLS}>
+                <Terminal className="h-3.5 w-3.5 text-[#4B5563]" />
+                <span>Terminal Root</span>
+              </Link>
+            </div>
           </div>
+        </PortalCard>
+
+        {/* KPI Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricSparkCard
+            label="Total de usuários"
+            value={loading ? "..." : totalUsers}
+            subtitle="Contas ativas no portal"
+            icon={<Users className="h-4 w-4" />}
+            sparkline={[
+              Math.max(1, totalUsers - 4),
+              Math.max(1, totalUsers - 2),
+              Math.max(1, totalUsers - 1),
+              totalUsers,
+            ]}
+            sparkColor="#1D4ED8"
+            href="/portal/usuarios"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Associados"
+            value={loading ? "..." : associates}
+            subtitle="Perfil padrão de filiado"
+            icon={<ShieldCheck className="h-4 w-4" />}
+            sparkline={[
+              Math.max(0, associates - 3),
+              Math.max(0, associates - 2),
+              Math.max(0, associates - 1),
+              associates,
+            ]}
+            sparkColor="#10B981"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Profissionais"
+            value={loading ? "..." : professionals}
+            subtitle="Especialistas credenciados"
+            icon={<User className="h-4 w-4" />}
+            sparkline={[
+              Math.max(0, professionals - 1),
+              professionals,
+              professionals,
+              professionals,
+            ]}
+            sparkColor="#3B82F6"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Administradores"
+            value={loading ? "..." : admins}
+            subtitle="Acesso privilegiado"
+            icon={<Clock className="h-4 w-4" />}
+            sparkline={[admins, admins, admins, admins]}
+            sparkColor="#B8960C"
+            loading={loading}
+          />
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-primary/10 text-primary rounded-xl">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Total de Usuários</span>
-              <h3 className="text-2xl font-bold text-primary mt-0.5">{totalUsers}</h3>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-emerald-50 text-emerald-600 rounded-xl">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Associados</span>
-              <h3 className="text-2xl font-bold text-emerald-700 mt-0.5">{associates}</h3>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-blue-50 text-blue-600 rounded-xl">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Profissionais</span>
-              <h3 className="text-2xl font-bold text-blue-700 mt-0.5">{professionals}</h3>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-amber-50 text-amber-600 rounded-xl">
-              <Clock className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Administradores</span>
-              <h3 className="text-2xl font-bold text-amber-700 mt-0.5">{admins}</h3>
-            </div>
-          </Card>
-        </div>
-
-        {/* Recently Registered Users */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="p-6 lg:col-span-2 bg-white shadow-sm border border-gray-100">
-            <h2 className="font-serif font-bold text-lg text-primary border-b border-gray-100 pb-3 flex items-center gap-2">
-              <User className="h-5 w-5 text-accent-dark" />
-              <span>Usuários Registrados Recentemente</span>
-            </h2>
-
+        {/* Recent Users + Quick Actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <PortalCard
+            className="lg:col-span-2"
+            title="Usuários registrados recentemente"
+            description="Últimos cadastros realizados ou atualizados na plataforma"
+            action={
+              <Link
+                href="/portal/usuarios"
+                className="text-xs font-medium text-[#1D4ED8] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Gerenciar todos</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          >
             {loading ? (
-              <div className="py-12 text-center text-xs text-text-muted">
-                Buscando usuários...
-              </div>
+              <PortalTableSkeleton rows={5} cols={3} />
             ) : recentUsers.length === 0 ? (
-              <div className="py-12 text-center text-sm text-text-secondary">
+              <div className="py-10 text-center text-sm text-[#6B7280]">
                 Nenhum usuário cadastrado no sistema.
               </div>
             ) : (
-              <div className="mt-4 divide-y divide-gray-100">
+              <div className="divide-y divide-[#F0F1F6]">
                 {recentUsers.map((u) => (
-                  <div key={u.id} className="py-3 flex justify-between items-center text-sm">
-                    <div>
-                      <p className="font-semibold text-primary">{u.name}</p>
-                      <p className="text-xs text-text-secondary">{u.email}</p>
+                  <div
+                    key={u.id}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-8 w-8 rounded-full bg-[#F5F6FA] border border-[#E6E8F0] text-[#374151] flex items-center justify-center text-xs font-semibold shrink-0">
+                        {u.name.substring(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[#111827] truncate">
+                          {u.name}
+                        </p>
+                        <p className="text-xs text-[#6B7280] truncate">
+                          {u.email}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${
-                        u.role === "ADMIN"
-                          ? "bg-slate-100 text-slate-800 border-slate-200"
-                          : u.role === "PROFESSIONAL"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      }`}>
-                        {u.role}
-                      </span>
-                      <span className="text-[10px] text-text-muted">
-                        {u.status}
-                      </span>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StatusBadge
+                        label={u.role}
+                        variant={getRoleBadgeVariant(u.role)}
+                        dot={false}
+                      />
+                      <StatusBadge
+                        label={u.status || "Ativo"}
+                        variant={
+                          (u.status || "Ativo").toLowerCase() === "ativo"
+                            ? "success"
+                            : "neutral"
+                        }
+                      />
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </Card>
+          </PortalCard>
 
-          {/* Quick Shortcuts */}
-          <Card className="p-6 col-span-1 bg-white shadow-sm border border-gray-100">
-            <h2 className="font-serif font-bold text-lg text-primary border-b border-gray-100 pb-3 flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-accent-dark" />
-              <span>Atalhos Rápidos</span>
-            </h2>
-            <div className="mt-4 space-y-4">
-              <Link href="/portal/usuarios" className="block p-3 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Cadastro de Profissional</p>
-                <p className="text-xs text-text-secondary mt-1">Cadastrar e credenciar novos especialistas de serviços.</p>
-              </Link>
-              <Link href="/portal/usuarios" className="block p-3 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Gestão Geral</p>
-                <p className="text-xs text-text-secondary mt-1">Alterar papéis, e-mails ou senhas dos membros da associação.</p>
-              </Link>
-            </div>
-          </Card>
+          <PortalCard
+            title="Ações rápidas"
+            description="Atalhos operacionais da administração"
+          >
+            <SettingsRowList>
+              <SettingsRow
+                icon={<Users className="h-4 w-4" />}
+                title="Gerenciar usuários"
+                description="Cadastre profissionais e edite papéis de acesso."
+                href="/portal/usuarios"
+              />
+              <SettingsRow
+                icon={<ShieldCheck className="h-4 w-4" />}
+                title="Aprovar dependentes"
+                description="Analise documentos anexados pelos associados."
+                href="/portal/dependentes/aprovacao"
+              />
+              <SettingsRow
+                icon={<Landmark className="h-4 w-4" />}
+                title="Fluxo financeiro"
+                description="Supervisione lançamentos e balanço do caixa."
+                href="/portal/financas"
+              />
+              <SettingsRow
+                icon={<Megaphone className="h-4 w-4" />}
+                title="Campanhas"
+                description="Acompanhe links de filiação e conversões."
+                href="/campanhas"
+              />
+            </SettingsRowList>
+          </PortalCard>
         </div>
 
-        {/* Métricas de Visitas no Site (Logados vs Não Logados) */}
+        {/* Analytics Section */}
         <AdminAnalyticsSection />
       </div>
     );
@@ -267,191 +602,125 @@ export default function PortalPage() {
   // --- Contabilidade Dashboard Render ---
   if (user.role === "CONTABILIDADE") {
     const monthlyData = finStats?.monthly || [];
-    const hasMonthlyData = monthlyData.length > 0;
-    
-    let incomePoints = "";
-    let expensePoints = "";
-    const chartLabels: string[] = [];
-    
-    if (hasMonthlyData) {
-      const maxVal = Math.max(...monthlyData.map(d => Math.max(d.income, d.expense)), 1);
-      const width = 500;
-      const height = 150;
-      const padding = 25;
-      const chartW = width - padding * 2;
-      const chartH = height - padding * 2;
-      
-      monthlyData.slice().reverse().forEach((d, idx) => {
-        const x = padding + (idx / Math.max(monthlyData.length - 1, 1)) * chartW;
-        const incomeY = height - padding - (d.income / maxVal) * chartH;
-        const expenseY = height - padding - (d.expense / maxVal) * chartH;
-        
-        incomePoints += `${idx === 0 ? "M" : "L"} ${x} ${incomeY} `;
-        expensePoints += `${idx === 0 ? "M" : "L"} ${x} ${expenseY} `;
-        chartLabels.push(d.month);
-      });
-    }
+    const orderedMonthly = monthlyData.slice().reverse();
+    const incomeSeries = orderedMonthly.map((d) => d.income);
+    const expenseSeries = orderedMonthly.map((d) => d.expense);
+    const balanceSeries = orderedMonthly.map((d) => d.income - d.expense);
 
     return (
-      <div className="space-y-8 animate-none">
-        {/* Welcome Hero for Contabilidade */}
-        <div className="bg-gradient-to-r from-emerald-800 to-slate-900 p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-emerald-700">
-          <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-            <CreditCard className="h-64 w-64 text-white" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-                Setor de Gestão Contábil
-              </span>
-              <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-                Olá, {user.name}!
-              </h1>
-              <p className="text-sm text-gray-300 mt-2 max-w-xl">
-                Gerencie os lançamentos do fluxo de caixa, emita relatórios consolidados e supervisione a saúde financeira da associação.
+      <div className="space-y-6">
+        <PortalPageHeader
+          title="Visão geral"
+          description="Gerencie lançamentos de caixa, acompanhe receitas/despesas e exporte relatórios."
+          breadcrumbs={[{ label: "Portal" }, { label: "Gestão Contábil" }]}
+          actions={
+            <Link href="/portal/financas" className={PRIMARY_BTN_CLS}>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Novo lançamento</span>
+            </Link>
+          }
+        />
+
+        <PortalCard>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold text-[#111827]">
+                  Olá, {user.name}
+                </h2>
+                <StatusBadge label="Gestão Contábil" variant="success" />
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                Painel consolidado de receitas, despesas e evolução mensal do caixa da ASSEC.
               </p>
             </div>
-            <div className="flex gap-3">
-              <Link href="/portal/financas">
-                <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Novo Lançamento
-                </Button>
-              </Link>
-            </div>
+            <Link href="/portal/financas" className={SECONDARY_BTN_CLS}>
+              <Landmark className="h-3.5 w-3.5" />
+              <span>Abrir livro caixa</span>
+            </Link>
           </div>
+        </PortalCard>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <MetricSparkCard
+            label="Total de receitas"
+            value={
+              loading
+                ? "..."
+                : formatCurrency(finStats?.totalIncome ?? 0)
+            }
+            subtitle="Entradas acumuladas"
+            icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}
+            sparkline={incomeSeries}
+            sparkColor="#10B981"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Total de despesas"
+            value={
+              loading
+                ? "..."
+                : formatCurrency(finStats?.totalExpense ?? 0)
+            }
+            subtitle="Saídas acumuladas"
+            icon={<TrendingDown className="h-4 w-4 text-rose-600" />}
+            sparkline={expenseSeries}
+            sparkColor="#F43F5E"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Saldo atual em caixa"
+            value={
+              loading
+                ? "..."
+                : formatCurrency(finStats?.balance ?? 0)
+            }
+            subtitle="Resultado líquido consolidado"
+            icon={<DollarSign className="h-4 w-4 text-[#1D4ED8]" />}
+            sparkline={balanceSeries}
+            sparkColor="#1D4ED8"
+            loading={loading}
+          />
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-emerald-50 text-emerald-600 rounded-lg">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : finStats ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.totalIncome) : "R$ 0,00"}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Total de Receitas
-              </span>
-            </div>
-          </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <PortalCard
+            className="lg:col-span-2"
+            title="Evolução do fluxo de caixa mensal"
+            description="Comparativo entre entradas e saídas por competência"
+            icon={<Activity className="h-4 w-4 text-[#1D4ED8]" />}
+          >
+            <MonthlyCashFlowChart
+              monthlyData={monthlyData}
+              loading={loading}
+            />
+          </PortalCard>
 
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-rose-50 text-rose-600 rounded-lg">
-              <TrendingDown className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : finStats ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.totalExpense) : "R$ 0,00"}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Total de Despesas
-              </span>
-            </div>
-          </Card>
-
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-primary text-accent rounded-lg">
-              <DollarSign className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : finStats ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.balance) : "R$ 0,00"}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Saldo Atual em Caixa
-              </span>
-            </div>
-          </Card>
-        </div>
-
-        {/* Content Box */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2 p-6 bg-white border border-border shadow-sm">
-            <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2 mb-4">
-              <Activity className="h-5 w-5 text-accent-dark" />
-              <span>Evolução do Fluxo de Caixa Mensal</span>
-            </h2>
-            
-            {loading && <div className="text-sm text-text-secondary">Carregando histórico...</div>}
-            
-            {!loading && hasMonthlyData && (
-              <div>
-                <div className="bg-slate-50 p-4 rounded-lg border border-border">
-                  <svg viewBox="0 0 500 150" className="w-full h-auto overflow-visible">
-                    <defs>
-                      <linearGradient id="incomeGradCont" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10b981" stopOpacity="0.15"/>
-                        <stop offset="100%" stopColor="#10b981" stopOpacity="0.0"/>
-                      </linearGradient>
-                      <linearGradient id="expenseGradCont" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.15"/>
-                        <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.0"/>
-                      </linearGradient>
-                    </defs>
-                    
-                    <line x1="25" y1="25" x2="475" y2="25" stroke="#e2e8f0" strokeDasharray="3,3" />
-                    <line x1="25" y1="75" x2="475" y2="75" stroke="#e2e8f0" strokeDasharray="3,3" />
-                    <line x1="25" y1="125" x2="475" y2="125" stroke="#cbd5e1" strokeWidth="1.5" />
-                    
-                    {incomePoints && <path d={`${incomePoints} L 475 125 L 25 125 Z`} fill="url(#incomeGradCont)" />}
-                    {expensePoints && <path d={`${expensePoints} L 475 125 L 25 125 Z`} fill="url(#expenseGradCont)" />}
-                    
-                    {incomePoints && <path d={incomePoints} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
-                    {expensePoints && <path d={expensePoints} fill="none" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
-                    
-                    {monthlyData.slice().reverse().map((d, idx) => {
-                      const maxVal = Math.max(...monthlyData.map(i => Math.max(i.income, i.expense)), 1);
-                      const x = 25 + (idx / Math.max(monthlyData.length - 1, 1)) * 450;
-                      const incomeY = 150 - 25 - (d.income / maxVal) * 100;
-                      const expenseY = 150 - 25 - (d.expense / maxVal) * 100;
-                      
-                      return (
-                        <g key={idx}>
-                          <circle cx={x} cy={incomeY} r="3.5" className="fill-emerald-500 stroke-white stroke-2" />
-                          <circle cx={x} cy={expenseY} r="3.5" className="fill-rose-500 stroke-white stroke-2" />
-                        </g>
-                      );
-                    })}
-                  </svg>
-                  
-                  <div className="flex justify-between px-6 mt-2 text-[9px] font-bold text-text-muted">
-                    {chartLabels.map((l, i) => (
-                      <span key={i}>{l}</span>
-                    ))}
-                  </div>
-                </div>
-                
-                <div className="flex justify-center gap-4 text-[10px] font-bold text-text-secondary mt-3">
-                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-full" /> Receitas</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-rose-500 rounded-full" /> Despesas</span>
-                </div>
-              </div>
-            )}
-            
-            {!loading && !hasMonthlyData && (
-              <div className="text-sm text-text-muted py-6 text-center">Nenhum histórico mensal disponível.</div>
-            )}
-          </Card>
-
-          <Card className="p-6 bg-white border border-border shadow-sm">
-            <h2 className="font-serif font-bold text-base text-primary flex items-center gap-2 mb-4">
-              <ShieldCheck className="h-5 w-5 text-accent-dark" />
-              <span>Ações do Caixa</span>
-            </h2>
-            <div className="space-y-3">
-              <Link href="/portal/financas" className="block p-3 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Lançamentos Completos</p>
-                <p className="text-[11px] text-text-secondary mt-0.5">Veja a planilha geral de receitas e despesas registradas.</p>
-              </Link>
-              <Link href="/portal/financas" className="block p-3 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Exportar Relatórios</p>
-                <p className="text-[11px] text-text-secondary mt-0.5">Gere planilhas em CSV (Excel) ou demonstrativos para PDF.</p>
-              </Link>
-            </div>
-          </Card>
+          <PortalCard
+            title="Ações do caixa"
+            description="Ferramentas contábeis rápidas"
+          >
+            <SettingsRowList>
+              <SettingsRow
+                icon={<Landmark className="h-4 w-4" />}
+                title="Lançamentos completos"
+                description="Planilha geral de receitas e despesas registradas."
+                href="/portal/financas"
+              />
+              <SettingsRow
+                icon={<FileText className="h-4 w-4" />}
+                title="Exportar relatórios"
+                description="Gere planilhas em CSV ou demonstrativos em PDF."
+                href="/portal/financas"
+              />
+              <SettingsRow
+                icon={<Megaphone className="h-4 w-4" />}
+                title="Campanhas"
+                description="Acompanhe inscrições e repasses por campanha."
+                href="/campanhas"
+              />
+            </SettingsRowList>
+          </PortalCard>
         </div>
       </div>
     );
@@ -460,121 +729,145 @@ export default function PortalPage() {
   // --- Editor Dashboard Render ---
   if (user.role === "EDITOR") {
     return (
-      <div className="space-y-8 animate-none">
-        {/* Welcome Hero for Editor */}
-        <div className="bg-gradient-to-r from-slate-700 to-indigo-900 p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-indigo-700">
-          <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-            <FileText className="h-64 w-64 text-white" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-                Redação e Comunicação Social
-              </span>
-              <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-                Olá, {user.name}!
-              </h1>
-              <p className="text-sm text-gray-300 mt-2 max-w-xl">
-                Publique novas notícias, anuncie benefícios para os associados e interaja postando vídeos curtos no portal.
+      <div className="space-y-6">
+        <PortalPageHeader
+          title="Visão geral"
+          description="Publique comunicados oficiais, mantenha convênios atualizados e gerencie os vídeos do portal."
+          breadcrumbs={[{ label: "Portal" }, { label: "Editorial" }]}
+          actions={
+            <Link href="/dashboard/notices" className={PRIMARY_BTN_CLS}>
+              <Plus className="h-3.5 w-3.5" />
+              <span>Publicar notícia</span>
+            </Link>
+          }
+        />
+
+        <PortalCard>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold text-[#111827]">
+                  Olá, {user.name}
+                </h2>
+                <StatusBadge
+                  label="Redação e Comunicação"
+                  variant="info"
+                />
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                Central editorial da ASSEC Ceará para avisos, benefícios e Shorts.
               </p>
             </div>
-            <div className="flex gap-3">
-              <Link href="/dashboard/notices">
-                <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Publicar Notícia
-                </Button>
-              </Link>
-            </div>
+            <Link href="/dashboard" className={SECONDARY_BTN_CLS}>
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Ver métricas</span>
+            </Link>
           </div>
+        </PortalCard>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <MetricSparkCard
+            label="Notícias publicadas"
+            value={loading ? "..." : noticesCount}
+            subtitle="Boletins e comunicados ativos"
+            icon={<Newspaper className="h-4 w-4 text-[#1D4ED8]" />}
+            sparkline={[
+              Math.max(0, noticesCount - 2),
+              Math.max(0, noticesCount - 1),
+              noticesCount,
+            ]}
+            sparkColor="#1D4ED8"
+            href="/dashboard/notices"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Benefícios & convênios"
+            value={loading ? "..." : benefitsCount}
+            subtitle="Parcerias visíveis no portal"
+            icon={<Heart className="h-4 w-4 text-rose-500" />}
+            sparkline={[
+              Math.max(0, benefitsCount - 1),
+              benefitsCount,
+              benefitsCount,
+            ]}
+            sparkColor="#F43F5E"
+            href="/dashboard/benefits"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Canal de Shorts"
+            value="Ativo"
+            subtitle="Vídeos verticais na página inicial"
+            badge="Online"
+            badgeVariant="success"
+            icon={<Video className="h-4 w-4 text-amber-600" />}
+            href="/dashboard/videos"
+            loading={loading}
+          />
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-indigo-50 text-indigo-600 rounded-lg">
-              <Newspaper className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : noticesCount}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Notícias Publicadas
-              </span>
-            </div>
-          </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <PortalCard
+            className="lg:col-span-2"
+            title="Painel de edição rápida"
+            description="Acesse diretamente os módulos de publicação e aprovação"
+          >
+            <SettingsRowList>
+              <SettingsRow
+                icon={<FileText className="h-4 w-4 text-[#1D4ED8]" />}
+                title="Avisos e notícias"
+                description="Crie comunicados urgentes, notas institucionais e matérias com editor avançado."
+                href="/dashboard/notices"
+              />
+              <SettingsRow
+                icon={<Heart className="h-4 w-4 text-rose-500" />}
+                title="Convênios e benefícios"
+                description="Atualize parcerias educacionais, planos de saúde, turismo e descontos."
+                href="/dashboard/benefits"
+              />
+              <SettingsRow
+                icon={<Video className="h-4 w-4 text-amber-600" />}
+                title="Vídeos Shorts"
+                description="Compartilhe vídeos verticais de eventos ou orientações para o feed."
+                href="/dashboard/videos"
+              />
+              <SettingsRow
+                icon={<ShieldCheck className="h-4 w-4 text-emerald-600" />}
+                title="Aprovar dependentes"
+                description="Valide documentação enviada pelos associados antes da liberação."
+                href="/portal/dependentes/aprovacao"
+              />
+            </SettingsRowList>
+          </PortalCard>
 
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-rose-50 text-rose-600 rounded-lg">
-              <Heart className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : benefitsCount}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Benefícios & Convênios
-              </span>
-            </div>
-          </Card>
-
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-amber-50 text-amber-600 rounded-lg">
-              <Video className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                Ativo
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Postagem de Shorts
-              </span>
-            </div>
-          </Card>
-        </div>
-
-        {/* Content Box */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2 p-6 bg-white border border-border shadow-sm">
-            <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2 mb-4">
-              <Newspaper className="h-5 w-5 text-accent-dark" />
-              <span>Painel de Edição Rápida</span>
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Link href="/dashboard/notices" className="p-4 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <FileText className="h-6 w-6 text-indigo-600 mb-2" />
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Avisos e Notícias</p>
-                <p className="text-[11px] text-text-secondary mt-1">Crie comunicados urgentes, notícias institucionais e notas gerais para os associados.</p>
-              </Link>
-              <Link href="/dashboard/benefits" className="p-4 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <Heart className="h-6 w-6 text-rose-500 mb-2" />
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Convênios e Hotéis</p>
-                <p className="text-[11px] text-text-secondary mt-1">Atualize parcerias educacionais, planos de saúde ou pousadas de colônia de férias.</p>
-              </Link>
-              <Link href="/dashboard/videos" className="p-4 border border-border rounded-lg bg-gray-50/50 hover:bg-gray-100/50 transition-colors">
-                <Video className="h-6 w-6 text-amber-500 mb-2" />
-                <p className="font-bold text-xs text-primary uppercase tracking-wider">Vídeos Shorts</p>
-                <p className="text-[11px] text-text-secondary mt-1">Compartilhe vídeos de eventos ou informativos em formato vertical para o feed mobile.</p>
-              </Link>
-              <div className="p-4 border border-dashed border-border rounded-lg flex flex-col justify-center items-center text-center">
-                <span className="text-[10px] text-text-muted font-bold uppercase tracking-wider">Novas Funcionalidades</span>
-                <p className="text-[11px] text-text-muted mt-1">Mais opções de edição de mídia social serão integradas em breve.</p>
+          <PortalCard
+            title="Diretrizes editoriais"
+            description="Boas práticas de publicação no portal"
+          >
+            <div className="space-y-3 text-xs text-[#4B5563] leading-relaxed">
+              <div className="p-3 rounded-lg bg-[#FAFBFD] border border-[#E6E8F0]">
+                <strong className="text-[#111827] block mb-0.5">
+                  Notícias e capas
+                </strong>
+                Use imagens leves (WebP/JPEG) e resumos objetivos para bom
+                compartilhamento no WhatsApp.
+              </div>
+              <div className="p-3 rounded-lg bg-[#FAFBFD] border border-[#E6E8F0]">
+                <strong className="text-[#111827] block mb-0.5">
+                  Convênios
+                </strong>
+                Preencha cidade/localização e regras de utilização para facilitar
+                a busca dos associados.
+              </div>
+              <div className="p-3 rounded-lg bg-[#FAFBFD] border border-[#E6E8F0]">
+                <strong className="text-[#111827] block mb-0.5">
+                  Vídeos Shorts
+                </strong>
+                Prefira formato vertical (9:16) e duração recomendada abaixo de
+                60 segundos.
               </div>
             </div>
-          </Card>
-
-          <Card className="p-6 bg-white border border-border shadow-sm">
-            <h2 className="font-serif font-bold text-base text-primary flex items-center gap-2 mb-4">
-              <ShieldCheck className="h-5 w-5 text-accent-dark" />
-              <span>Instruções Editoriais</span>
-            </h2>
-            <div className="text-xs text-text-secondary space-y-3 leading-relaxed">
-              <p>📌 <strong>Notícias:</strong> Dê preferência a imagens leves na capa (JPEG/PNG) e resumos concisos para facilitar o compartilhamento no WhatsApp.</p>
-              <p>📌 <strong>Convênios:</strong> Certifique-se de preencher a localização geográfica e comodidades disponíveis (Wi-Fi, piscina, etc.) nas pousadas.</p>
-              <p>📌 <strong>Vídeos:</strong> Os Shorts devem ser gravados em formato vertical (9:16) e ter duração sugerida menor que 60 segundos.</p>
-            </div>
-          </Card>
+          </PortalCard>
         </div>
       </div>
     );
@@ -583,301 +876,217 @@ export default function PortalPage() {
   // --- President Dashboard Render ---
   if (user.role === "PRESIDENT") {
     const associates = users.filter((u) => u.role === "USER").length;
-    
+
     const recentSchedules = [...schedules]
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      )
       .slice(0, 4);
 
     const monthlyData = finStats?.monthly || [];
-    const hasMonthlyData = monthlyData.length > 0;
-    
-    let incomePoints = "";
-    let expensePoints = "";
-    const chartLabels: string[] = [];
-    
-    if (hasMonthlyData) {
-      const maxVal = Math.max(...monthlyData.map(d => Math.max(d.income, d.expense)), 1);
-      const width = 500;
-      const height = 150;
-      const padding = 25;
-      const chartW = width - padding * 2;
-      const chartH = height - padding * 2;
-      
-      monthlyData.slice().reverse().forEach((d, idx) => {
-        const x = padding + (idx / Math.max(monthlyData.length - 1, 1)) * chartW;
-        const incomeY = height - padding - (d.income / maxVal) * chartH;
-        const expenseY = height - padding - (d.expense / maxVal) * chartH;
-        
-        incomePoints += `${idx === 0 ? "M" : "L"} ${x} ${incomeY} `;
-        expensePoints += `${idx === 0 ? "M" : "L"} ${x} ${expenseY} `;
-        chartLabels.push(d.month);
-      });
-    }
+    const balanceSeries = monthlyData
+      .slice()
+      .reverse()
+      .map((d) => d.income - d.expense);
 
     return (
-      <div className="space-y-8 animate-none">
-        {/* Welcome Hero for President */}
-        <div className="bg-gradient-to-r from-slate-800 to-slate-900 p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-slate-700">
-          <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-            <ShieldCheck className="h-64 w-64 text-white" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-                Painel da Diretoria Executiva
-              </span>
-              <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-                Olá, {user.name}!
-              </h1>
-              <p className="text-sm text-gray-300 mt-2 max-w-xl">
-                Acompanhe o crescimento dos associados, a estatística de demandas e a prestação de contas financeiras consolidadas da organização.
+      <div className="space-y-6">
+        <PortalPageHeader
+          title="Visão geral"
+          description="Acompanhe associados ativos, estatísticas de demandas, métricas do portal e prestação de contas."
+          breadcrumbs={[{ label: "Portal" }, { label: "Diretoria Executiva" }]}
+          actions={
+            <>
+              <Link href="/portal/demandas" className={SECONDARY_BTN_CLS}>
+                <FileText className="h-3.5 w-3.5" />
+                <span>Ver demandas</span>
+              </Link>
+              <Link href="/portal/financas" className={PRIMARY_BTN_CLS}>
+                <Landmark className="h-3.5 w-3.5" />
+                <span>Ver finanças</span>
+              </Link>
+            </>
+          }
+        />
+
+        {/* Context Summary & Quick Links */}
+        <PortalCard>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold text-[#111827]">
+                  Olá, {user.name}
+                </h2>
+                <StatusBadge label="Diretoria Executiva" variant="gold" />
+                <StatusBadge label="Em atividade" variant="success" />
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                Supervisão executiva de transparência, demandas e balanço
+                financeiro da associação.
               </p>
             </div>
-            <div className="flex gap-3">
-              <Link href="/portal/financas">
-                <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Ver Finanças
-                </Button>
+
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Link href="/portal/noticias" className={SECONDARY_BTN_CLS}>
+                <FileText className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Avisos</span>
+              </Link>
+              <Link href="/portal/beneficios" className={SECONDARY_BTN_CLS}>
+                <Heart className="h-3.5 w-3.5 text-rose-500" />
+                <span>Convênios</span>
+              </Link>
+              <Link
+                href="/portal/dependentes/aprovacao"
+                className={SECONDARY_BTN_CLS}
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Dependentes</span>
               </Link>
             </div>
           </div>
+        </PortalCard>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <MetricSparkCard
+            label="Associados ativos"
+            value={loading ? "..." : associates}
+            subtitle="Base cadastrada no portal"
+            icon={<Users className="h-4 w-4 text-[#1D4ED8]" />}
+            sparkline={[
+              Math.max(0, associates - 3),
+              Math.max(0, associates - 1),
+              associates,
+            ]}
+            sparkColor="#1D4ED8"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Demandas totais"
+            value={loading ? "..." : schedules.length}
+            subtitle="Agendamentos e solicitações"
+            icon={<Calendar className="h-4 w-4 text-amber-600" />}
+            href="/portal/demandas"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Balanço geral em caixa"
+            value={
+              loading ? "..." : formatCurrency(finStats?.balance ?? 0)
+            }
+            subtitle="Saldo consolidado disponível"
+            icon={<DollarSign className="h-4 w-4 text-emerald-600" />}
+            sparkline={balanceSeries}
+            sparkColor="#10B981"
+            href="/portal/financas"
+            loading={loading}
+          />
         </div>
 
-        {/* Executive Quick Actions */}
-        <div className="bg-white border border-border p-4 rounded-xl shadow-sm flex flex-wrap gap-4 items-center">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-text-secondary flex items-center gap-1.5">
-            <Activity className="h-4 w-4 text-accent-dark" />
-            Atalhos Executivos:
-          </span>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/portal/noticias">
-              <Button variant="outline" className="border-border text-primary hover:bg-slate-50 hover:text-accent-dark font-bold text-xs uppercase py-1.5 px-3 h-auto">
-                <FileText className="h-3.5 w-3.5 mr-1.5 text-accent-dark" />
-                Supervisionar Avisos
-              </Button>
-            </Link>
-            <Link href="/portal/beneficios">
-              <Button variant="outline" className="border-border text-primary hover:bg-slate-50 hover:text-accent-dark font-bold text-xs uppercase py-1.5 px-3 h-auto">
-                <Heart className="h-3.5 w-3.5 mr-1.5 text-rose-500" />
-                Supervisionar Convênios
-              </Button>
-            </Link>
-            <Link href="/portal/financas">
-              <Button variant="outline" className="border-border text-primary hover:bg-slate-50 hover:text-accent-dark font-bold text-xs uppercase py-1.5 px-3 h-auto">
-                <CreditCard className="h-3.5 w-3.5 mr-1.5 text-emerald-500" />
-                Exportar Finanças
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-primary text-accent rounded-lg">
-              <Users className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : associates}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Associados Ativos
-              </span>
-            </div>
-          </Card>
-
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-primary text-accent rounded-lg">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : schedules.length}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Demandas Totais
-              </span>
-            </div>
-          </Card>
-
-          <Card className="flex items-center gap-4 p-6 bg-white border border-border shadow-sm">
-            <div className="p-4 bg-primary text-accent rounded-lg">
-              <DollarSign className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-2xl font-extrabold text-primary block">
-                {loading ? "..." : finStats ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.balance) : "R$ 0,00"}
-              </span>
-              <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                Balanço Geral em Caixa
-              </span>
-            </div>
-          </Card>
-        </div>
-
-        {/* Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Cash Flow */}
-          <Card className="p-6 bg-white border border-border shadow-sm">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-                <Activity className="h-5 w-5 text-accent-dark" />
-                <span>Fluxo Financeiro Recente</span>
-              </h2>
-              <Link href="/portal/financas" className="text-xs font-bold text-accent-dark hover:underline flex items-center gap-1">
+        {/* Cash Flow & Recent Demands */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <PortalCard
+            title="Fluxo financeiro recente"
+            description="Resumo consolidado de entradas e saídas"
+            icon={<Activity className="h-4 w-4 text-[#1D4ED8]" />}
+            action={
+              <Link
+                href="/portal/financas"
+                className="text-xs font-medium text-[#1D4ED8] hover:underline inline-flex items-center gap-1"
+              >
                 <span>Ver fluxo completo</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            </div>
-
-            {loading && <div className="text-sm text-text-secondary">Carregando dados financeiros...</div>}
-            
-            {!loading && (!finStats || finStats.balance === 0) && (
-              <div className="text-sm text-text-muted py-6 text-center">Nenhum lançamento financeiro registrado.</div>
-            )}
-
-            {!loading && finStats && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100 flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-emerald-600" />
-                    <div>
-                      <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider block">Receitas</span>
-                      <span className="text-sm font-extrabold text-emerald-800">
-                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.totalIncome)}
-                      </span>
-                    </div>
+            }
+          >
+            {loading ? (
+              <PortalTableSkeleton rows={4} cols={2} />
+            ) : !finStats || finStats.balance === 0 ? (
+              <div className="py-10 text-center text-xs text-[#6B7280]">
+                Nenhum lançamento financeiro registrado.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+                    <span className="text-[11px] font-medium text-emerald-800 block">
+                      Receitas
+                    </span>
+                    <span className="text-base font-semibold text-emerald-700 tabular-nums mt-0.5 block">
+                      {formatCurrency(finStats.totalIncome)}
+                    </span>
                   </div>
-                  <div className="p-3 bg-rose-50 rounded-lg border border-rose-100 flex items-center gap-2">
-                    <TrendingDown className="h-5 w-5 text-rose-600" />
-                    <div>
-                      <span className="text-[10px] text-rose-700 font-bold uppercase tracking-wider block">Despesas</span>
-                      <span className="text-sm font-extrabold text-rose-800">
-                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(finStats.totalExpense)}
-                      </span>
-                    </div>
+                  <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/70">
+                    <span className="text-[11px] font-medium text-rose-800 block">
+                      Despesas
+                    </span>
+                    <span className="text-base font-semibold text-rose-700 tabular-nums mt-0.5 block">
+                      {formatCurrency(finStats.totalExpense)}
+                    </span>
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4">
-                  <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider block mb-3">Evolução do Fluxo de Caixa Mensal</span>
-                  {hasMonthlyData ? (
-                    <div className="space-y-4">
-                      {/* SVG line chart */}
-                      <div className="bg-slate-50 p-4 rounded-lg border border-border">
-                        <svg viewBox="0 0 500 150" className="w-full h-auto overflow-visible">
-                          <defs>
-                            <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#10b981" stopOpacity="0.15"/>
-                              <stop offset="100%" stopColor="#10b981" stopOpacity="0.0"/>
-                            </linearGradient>
-                            <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.15"/>
-                              <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.0"/>
-                            </linearGradient>
-                          </defs>
-                          
-                          {/* Grid Lines */}
-                          <line x1="25" y1="25" x2="475" y2="25" stroke="#e2e8f0" strokeDasharray="3,3" />
-                          <line x1="25" y1="75" x2="475" y2="75" stroke="#e2e8f0" strokeDasharray="3,3" />
-                          <line x1="25" y1="125" x2="475" y2="125" stroke="#cbd5e1" strokeWidth="1.5" />
-                          
-                          {/* Filled Areas */}
-                          {incomePoints && <path d={`${incomePoints} L 475 125 L 25 125 Z`} fill="url(#incomeGrad)" />}
-                          {expensePoints && <path d={`${expensePoints} L 475 125 L 25 125 Z`} fill="url(#expenseGrad)" />}
-                          
-                          {/* Colored lines */}
-                          {incomePoints && <path d={incomePoints} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
-                          {expensePoints && <path d={expensePoints} fill="none" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
-                          
-                          {/* Data points */}
-                          {monthlyData.slice().reverse().map((d, idx) => {
-                            const maxVal = Math.max(...monthlyData.map(i => Math.max(i.income, i.expense)), 1);
-                            const x = 25 + (idx / Math.max(monthlyData.length - 1, 1)) * 450;
-                            const incomeY = 150 - 25 - (d.income / maxVal) * 100;
-                            const expenseY = 150 - 25 - (d.expense / maxVal) * 100;
-                            
-                            return (
-                              <g key={idx}>
-                                <circle cx={x} cy={incomeY} r="3.5" className="fill-emerald-500 stroke-white stroke-2" />
-                                <circle cx={x} cy={expenseY} r="3.5" className="fill-rose-500 stroke-white stroke-2" />
-                              </g>
-                            );
-                          })}
-                        </svg>
-                        
-                        {/* Axis Labels */}
-                        <div className="flex justify-between px-6 mt-2 text-[9px] font-bold text-text-muted">
-                          {chartLabels.map((l, i) => (
-                            <span key={i}>{l}</span>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      {/* Legend */}
-                      <div className="flex justify-center gap-4 text-[10px] font-bold text-text-secondary">
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500 rounded-full" /> Receitas</span>
-                        <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-rose-500 rounded-full" /> Despesas</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-sm text-text-muted py-6 text-center">Nenhum histórico mensal disponível.</div>
-                  )}
-                </div>
+                <MonthlyCashFlowChart
+                  monthlyData={monthlyData}
+                  loading={false}
+                />
               </div>
             )}
-          </Card>
+          </PortalCard>
 
-          {/* Recent Demands (Schedules) */}
-          <Card className="p-6 bg-white border border-border shadow-sm">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="font-serif font-bold text-lg text-primary flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-accent-dark" />
-                <span>Demandas Recentes</span>
-              </h2>
-              <Link href="/portal/demandas" className="text-xs font-bold text-accent-dark hover:underline flex items-center gap-1">
-                <span>Ver todas as demandas</span>
+          <PortalCard
+            title="Demandas recentes"
+            description="Últimas solicitações e atendimentos registrados"
+            icon={<Calendar className="h-4 w-4 text-[#1D4ED8]" />}
+            action={
+              <Link
+                href="/portal/demandas"
+                className="text-xs font-medium text-[#1D4ED8] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Ver todas</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            </div>
-
-            {loading && <div className="text-sm text-text-secondary">Carregando agendamentos...</div>}
-            
-            {!loading && recentSchedules.length === 0 && (
-              <div className="text-sm text-text-muted py-6 text-center">Nenhum agendamento ou demanda registrado.</div>
-            )}
-
-            {!loading && recentSchedules.length > 0 && (
-              <div className="space-y-3">
+            }
+          >
+            {loading ? (
+              <PortalTableSkeleton rows={4} cols={3} />
+            ) : recentSchedules.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#6B7280]">
+                Nenhum agendamento ou demanda registrado.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#F0F1F6]">
                 {recentSchedules.map((sched) => (
-                  <div key={sched.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-gray-50/50">
+                  <div
+                    key={sched.id}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  >
                     <div className="min-w-0">
-                      <span className="text-xs font-bold text-primary block truncate">{sched.title}</span>
-                      <div className="flex items-center gap-2 text-[10px] text-text-muted mt-1">
+                      <span className="text-sm font-medium text-[#111827] block truncate">
+                        {sched.title}
+                      </span>
+                      <div className="flex items-center gap-2 text-xs text-[#6B7280] mt-0.5">
                         <span>{sched.type}</span>
                         <span>•</span>
-                        <span>{sched.date} às {sched.time}</span>
+                        <span>
+                          {sched.date} às {sched.time}
+                        </span>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
-                      sched.status === "Confirmado" || sched.status === "Concluído"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : sched.status === "Cancelado"
-                        ? "bg-rose-50 text-rose-700 border border-rose-200"
-                        : "bg-amber-50 text-amber-700 border border-amber-200"
-                    }`}>
-                      {sched.status}
-                    </span>
+                    <StatusBadge
+                      label={sched.status}
+                      variant={getScheduleStatusVariant(sched.status)}
+                    />
                   </div>
                 ))}
               </div>
             )}
-          </Card>
+          </PortalCard>
         </div>
 
-        {/* Métricas de Visitas no Site (Logados vs Não Logados) */}
+        {/* Analytics Section */}
         <AdminAnalyticsSection />
       </div>
     );
@@ -888,138 +1097,146 @@ export default function PortalPage() {
     const totalSlots = slots.length;
     const bookedSlots = slots.filter((s) => s.status === "Reservado").length;
     const availableSlots = slots.filter((s) => s.status === "Disponível").length;
-    const upcomingBookings = slots.filter((s) => s.status === "Reservado" && s.schedule);
+    const upcomingBookings = slots.filter(
+      (s) => s.status === "Reservado" && s.schedule
+    );
 
     return (
-      <div className="space-y-8 animate-none">
-        {/* Welcome Hero for Professional */}
-        <div className="bg-gradient-to-r from-primary via-primary-light to-secondary p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-primary-light">
-          <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-            <ShieldCheck className="h-64 w-64 text-white" />
-          </div>
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-                Profissional: {user.specialty || "Geral"}
-              </span>
-              <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-                Olá, Dr(a). {user.name}!
-              </h1>
-              <p className="text-sm text-gray-300 mt-2 max-w-xl">
-                Gerencie seus horários de atendimento de {user.specialty?.toLowerCase() || "serviços"} e acompanhe as consultas marcadas pelos associados da ASSEC.
+      <div className="space-y-6">
+        <PortalPageHeader
+          title="Visão geral"
+          description={`Gerencie seus horários de ${user.specialty?.toLowerCase() || "atendimento"} e acompanhe consultas agendadas.`}
+          breadcrumbs={[{ label: "Portal" }, { label: "Agenda Profissional" }]}
+          actions={
+            <Link href="/portal/agenda" className={PRIMARY_BTN_CLS}>
+              <Calendar className="h-3.5 w-3.5" />
+              <span>Gerenciar agenda</span>
+            </Link>
+          }
+        />
+
+        <PortalCard>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-base font-semibold text-[#111827]">
+                  Olá, Dr(a). {user.name}
+                </h2>
+                <StatusBadge
+                  label={`Especialidade: ${user.specialty || "Geral"}`}
+                  variant="info"
+                />
+              </div>
+              <p className="text-xs text-[#6B7280]">
+                {loading
+                  ? "Verificando agenda..."
+                  : `${bookedSlots} consulta(s) reservada(s) e ${availableSlots} horário(s) disponível(is).`}
               </p>
             </div>
-            <Link href="/portal/agenda">
-              <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-                <Calendar className="h-4 w-4 mr-2" />
-                Gerenciar Agenda
-              </Button>
+            <Link href="/portal/carteira" className={SECONDARY_BTN_CLS}>
+              <CreditCard className="h-3.5 w-3.5" />
+              <span>Carteira virtual</span>
             </Link>
           </div>
+        </PortalCard>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <MetricSparkCard
+            label="Total de horários"
+            value={loading ? "..." : totalSlots}
+            subtitle="Vagas cadastradas na agenda"
+            icon={<Calendar className="h-4 w-4 text-[#1D4ED8]" />}
+            href="/portal/agenda"
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Horários reservados"
+            value={loading ? "..." : bookedSlots}
+            subtitle="Consultas confirmadas por associados"
+            icon={<ShieldCheck className="h-4 w-4 text-emerald-600" />}
+            loading={loading}
+          />
+          <MetricSparkCard
+            label="Horários livres"
+            value={loading ? "..." : availableSlots}
+            subtitle="Disponíveis para agendamento"
+            icon={<Clock className="h-4 w-4 text-amber-600" />}
+            loading={loading}
+          />
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-primary/10 text-primary rounded-xl">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Total de Horários</span>
-              <h3 className="text-2xl font-bold text-primary mt-0.5">{totalSlots}</h3>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-emerald-50 text-emerald-600 rounded-xl">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Horários Reservados</span>
-              <h3 className="text-2xl font-bold text-emerald-700 mt-0.5">{bookedSlots}</h3>
-            </div>
-          </Card>
-
-          <Card className="p-6 flex items-center gap-4 bg-white shadow-sm border border-gray-100">
-            <div className="p-3.5 bg-amber-50 text-amber-600 rounded-xl">
-              <Clock className="h-6 w-6" />
-            </div>
-            <div>
-              <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Horários Livres</span>
-              <h3 className="text-2xl font-bold text-amber-700 mt-0.5">{availableSlots}</h3>
-            </div>
-          </Card>
-        </div>
-
-        {/* Bookings List Section */}
-        <Card className="p-6 bg-white shadow-sm">
-          <h2 className="font-serif font-bold text-lg text-primary border-b border-gray-100 pb-3 flex items-center gap-2">
-            <Clock className="h-5 w-5 text-accent-dark" />
-            <span>Consultas e Atendimentos Reservados</span>
-          </h2>
-
+        <PortalCard
+          title="Consultas e atendimentos reservados"
+          description="Associados com atendimento marcado nos seus horários"
+          icon={<Clock className="h-4 w-4 text-[#1D4ED8]" />}
+        >
           {loading ? (
-            <div className="py-12 text-center text-xs text-text-muted">
-              Buscando agendamentos...
-            </div>
+            <PortalTableSkeleton rows={4} cols={3} />
           ) : upcomingBookings.length === 0 ? (
-            <div className="py-12 text-center text-sm text-text-secondary space-y-3">
-              <p>Você não possui nenhum horário agendado por associados no momento.</p>
-              <Link href="/portal/agenda" className="inline-block">
-                <Button className="bg-primary text-white hover:bg-secondary font-semibold text-xs py-2 px-4 h-auto">
-                  <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-                  Disponibilizar Vagas
-                </Button>
+            <div className="py-10 text-center text-sm text-[#6B7280] space-y-3">
+              <p>
+                Você não possui nenhum horário agendado por associados no
+                momento.
+              </p>
+              <Link href="/portal/agenda" className={PRIMARY_BTN_CLS}>
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>Disponibilizar vagas</span>
               </Link>
             </div>
           ) : (
-            <div className="mt-4 space-y-4">
+            <div className="divide-y divide-[#F0F1F6]">
               {upcomingBookings.map((slot) => {
                 const schedule = slot.schedule;
                 const associate = schedule?.user;
                 return (
                   <div
                     key={slot.id}
-                    className="p-4 border border-border rounded-lg bg-gray-50/50 flex flex-col md:flex-row justify-between md:items-center gap-4 hover:shadow-sm transition-all"
+                    className="py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row justify-between md:items-center gap-4"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-block text-[9px] font-bold uppercase px-2 py-0.5 bg-accent text-primary rounded">
-                          {user.specialty}
-                        </span>
-                        <span className="text-xs text-text-muted font-mono">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                          label={user.specialty || "Atendimento"}
+                          variant="info"
+                          dot={false}
+                        />
+                        <span className="text-xs text-[#6B7280] font-mono">
                           Matrícula: {associate?.matricula || "N/A"}
                         </span>
                       </div>
-                      <h3 className="font-bold text-sm text-primary">
+                      <h3 className="font-semibold text-sm text-[#111827]">
                         Associado: {associate?.name || "Desconhecido"}
                       </h3>
-                      <p className="text-xs text-text-secondary">
-                        <strong className="text-primary">Assunto:</strong> {schedule?.title}
+                      <p className="text-xs text-[#4B5563]">
+                        <strong className="text-[#111827]">Assunto:</strong>{" "}
+                        {schedule?.title}
                       </p>
                       {schedule?.info && (
-                        <p className="text-xs text-text-muted italic bg-white p-2 rounded border border-gray-100 mt-1.5">
+                        <p className="text-xs text-[#6B7280] italic bg-[#FAFBFD] px-3 py-2 rounded-lg border border-[#E6E8F0] mt-1.5">
                           &ldquo;{schedule.info}&rdquo;
                         </p>
                       )}
-                      <p className="text-[11px] text-text-muted">
-                        Contato: {associate?.email}
-                      </p>
+                      {associate?.email && (
+                        <p className="text-xs text-[#6B7280] inline-flex items-center gap-1">
+                          <Mail className="h-3 w-3" />
+                          <span>{associate.email}</span>
+                        </p>
+                      )}
                     </div>
-                    <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-center gap-2 border-t md:border-t-0 pt-2 md:pt-0 border-gray-200 shrink-0">
-                      <span className="text-xs text-text-muted font-semibold bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm">
-                        {new Date(slot.date).toLocaleDateString("pt-BR")} às {slot.time}
+
+                    <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
+                      <span className="text-xs text-[#374151] font-medium bg-[#FAFBFD] border border-[#E6E8F0] px-3 py-1.5 rounded-lg">
+                        {new Date(slot.date).toLocaleDateString("pt-BR")} às{" "}
+                        {slot.time}
                       </span>
-                      <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        Confirmado
-                      </span>
+                      <StatusBadge label="Confirmado" variant="success" />
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </Card>
+        </PortalCard>
       </div>
     );
   }
@@ -1027,198 +1244,224 @@ export default function PortalPage() {
   // --- Associate (USER) Dashboard Render ---
   const upcomingSchedules = schedules
     .filter((s) => s.status !== "Cancelado" && s.status !== "Concluído")
-    .slice(0, 2);
+    .slice(0, 3);
 
   return (
-    <div className="space-y-8 animate-none">
-      {/* Welcome Hero */}
-      <div className="bg-gradient-to-r from-primary to-secondary p-6 sm:p-8 rounded-xl text-white shadow-lg relative overflow-hidden border border-primary-light">
-        <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
-          <ShieldCheck className="h-64 w-64 text-white" />
-        </div>
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <span className="bg-accent text-primary text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">
-              Associado Ativo
-            </span>
-            <h1 className="font-serif font-bold text-2xl sm:text-3xl mt-3">
-              Olá, {user.name}!
-            </h1>
-            <p className="text-sm text-gray-300 mt-2 max-w-xl">
-              Este é o seu portal exclusivo. Acompanhe suas reservas, visualize sua carteira funcional digital ou gerencie seus dados cadastrais.
-            </p>
-          </div>
-          <Link href="/portal/carteira">
-            <Button className="bg-accent text-primary hover:bg-accent-light font-bold text-xs uppercase tracking-widest px-5 py-3 shadow border-none">
-              <CreditCard className="h-4 w-4 mr-2" />
-              Ver Carteira Digital
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Visão geral"
+        description="Acompanhe suas solicitações, acesse sua carteira funcional digital e gerencie seus dados."
+        breadcrumbs={[{ label: "Portal" }, { label: "Visão geral" }]}
+        actions={
+          <>
+            <Link href="/portal/agendamentos" className={SECONDARY_BTN_CLS}>
+              <Calendar className="h-3.5 w-3.5" />
+              <span>Meus agendamentos</span>
+            </Link>
+            <Link href="/portal/carteira" className={PRIMARY_BTN_CLS}>
+              <CreditCard className="h-3.5 w-3.5" />
+              <span>Ver carteira digital</span>
+            </Link>
+          </>
+        }
+      />
 
-      {/* Grid: Profile Snapshot & Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Snapshot Card */}
-        <Card className="p-6 col-span-1 flex flex-col justify-between bg-white shadow-sm">
-          <div>
-            <h2 className="font-serif font-bold text-lg text-primary border-b border-gray-100 pb-3 flex items-center gap-2">
-              <User className="h-5 w-5 text-accent-dark" />
-              <span>Dados da Filiação</span>
-            </h2>
-            <div className="mt-4 space-y-3">
-              <div className="flex justify-between text-xs py-1.5 border-b border-gray-50">
-                <span className="text-text-secondary font-medium">Nome</span>
-                <span className="text-primary font-bold">{user.name}</span>
-              </div>
-              <div className="flex justify-between text-xs py-1.5 border-b border-gray-50">
-                <span className="text-text-secondary font-medium">Matrícula</span>
-                <span className="text-primary font-mono font-bold">
+      {/* Associate Status Summary Strip */}
+      <PortalCard>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-base font-semibold text-[#111827] truncate">
+                Olá, {user.name}
+              </h2>
+              <StatusBadge
+                label={user.status || "Associado Ativo"}
+                variant={
+                  (user.status || "Ativo").toLowerCase() === "ativo"
+                    ? "success"
+                    : "warning"
+                }
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B7280]">
+              <span>
+                Matrícula:{" "}
+                <strong className="font-mono text-[#111827]">
                   {user.matricula || "Não cadastrada"}
-                </span>
-              </div>
-              <div className="flex justify-between text-xs py-1.5 border-b border-gray-50">
-                <span className="text-text-secondary font-medium">CPF</span>
-                <span className="text-primary font-mono font-bold">{user.cpf || "Não cadastrado"}</span>
-              </div>
-              <div className="flex justify-between text-xs py-1.5 border-b border-gray-50">
-                <span className="text-text-secondary font-medium">Organização</span>
-                <span className="text-primary font-bold">{user.org || "Não cadastrada"}</span>
-              </div>
-              <div className="flex justify-between text-xs py-1.5">
-                <span className="text-text-secondary font-medium">Status</span>
-                <span className="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded text-[10px] uppercase border border-emerald-200">
-                  {user.status || "Ativo"}
-                </span>
-              </div>
+                </strong>
+              </span>
+              <span>
+                Órgão:{" "}
+                <strong className="text-[#111827]">
+                  {user.org || "Não cadastrado"}
+                </strong>
+              </span>
+              <span>
+                CPF:{" "}
+                <strong className="font-mono text-[#111827]">
+                  {user.cpf || "Não cadastrado"}
+                </strong>
+              </span>
             </div>
           </div>
-          <Link href="/portal/perfil" className="mt-6 block">
-            <Button variant="outline" className="w-full text-xs font-bold text-primary hover:bg-gray-50">
-              Atualizar Meus Dados
-            </Button>
+
+          <Link href="/portal/perfil" className={SECONDARY_BTN_CLS}>
+            <User className="h-3.5 w-3.5" />
+            <span>Atualizar dados</span>
           </Link>
-        </Card>
+        </div>
+      </PortalCard>
 
-        {/* Quick Actions Card */}
-        <Card className="p-6 col-span-1 lg:col-span-2 flex flex-col justify-between bg-white shadow-sm">
-          <div>
-            <h2 className="font-serif font-bold text-lg text-primary border-b border-gray-100 pb-3 flex items-center gap-2">
-              <Clock className="h-5 w-5 text-accent-dark" />
-              <span>Próximos Agendamentos</span>
-            </h2>
-
-            {loading ? (
-              <div className="py-12 text-center text-xs text-text-muted">
-                Buscando agendamentos...
-              </div>
-            ) : upcomingSchedules.length === 0 ? (
-              <div className="py-12 text-center text-sm text-text-secondary">
-                <p>Nenhum agendamento pendente ou reservado.</p>
-                <Link href="/portal/agendamentos" className="mt-4 inline-block">
-                  <Button className="bg-primary text-white hover:bg-secondary font-semibold text-xs py-2 px-4 h-auto">
-                    <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-                    Solicitar Agendamento
-                  </Button>
-                </Link>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-4">
-                {upcomingSchedules.map((schedule) => (
-                  <div
-                    key={schedule.id}
-                    className="p-4 border border-border rounded-lg bg-gray-50/50 flex flex-col sm:flex-row justify-between sm:items-center gap-3"
-                  >
-                    <div>
-                      <span className="inline-block text-[9px] font-bold uppercase px-2 py-0.5 bg-primary/10 text-primary rounded mb-1">
-                        {schedule.type}
-                      </span>
-                      <h3 className="font-semibold text-sm text-primary">
-                        {schedule.title}
-                      </h3>
-                      <p className="text-xs text-text-secondary mt-1">
-                        {schedule.info || "Sem observações adicionais."}
-                      </p>
-                    </div>
-                    <div className="flex flex-row sm:flex-col items-start sm:items-end justify-between sm:justify-center gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-200">
-                      <span className="text-xs text-text-muted font-medium bg-white border border-gray-200 px-2.5 py-1 rounded shadow-sm">
-                        {new Date(schedule.date).toLocaleDateString("pt-BR")} às {schedule.time}
-                      </span>
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                        schedule.status === "Agendado"
-                          ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                          : "bg-amber-100 text-amber-800 border border-amber-200"
-                      }`}>
-                        {schedule.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+      {/* Profile Snapshot & Upcoming Schedules */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <PortalCard
+          title="Dados da filiação"
+          icon={<User className="h-4 w-4 text-[#1D4ED8]" />}
+          action={
+            <Link
+              href="/portal/perfil"
+              className="text-xs font-medium text-[#1D4ED8] hover:underline"
+            >
+              Editar
+            </Link>
+          }
+        >
+          <div className="divide-y divide-[#F0F1F6] text-xs">
+            <div className="py-2.5 first:pt-0 flex justify-between gap-3">
+              <span className="text-[#6B7280]">Nome completo</span>
+              <span className="text-[#111827] font-medium text-right">
+                {user.name}
+              </span>
+            </div>
+            <div className="py-2.5 flex justify-between gap-3">
+              <span className="text-[#6B7280]">Matrícula</span>
+              <span className="text-[#111827] font-mono font-medium">
+                {user.matricula || "Não cadastrada"}
+              </span>
+            </div>
+            <div className="py-2.5 flex justify-between gap-3">
+              <span className="text-[#6B7280]">CPF</span>
+              <span className="text-[#111827] font-mono font-medium">
+                {user.cpf || "Não cadastrado"}
+              </span>
+            </div>
+            <div className="py-2.5 flex justify-between gap-3">
+              <span className="text-[#6B7280]">Organização</span>
+              <span className="text-[#111827] font-medium text-right">
+                {user.org || "Não cadastrada"}
+              </span>
+            </div>
+            <div className="py-2.5 last:pb-0 flex justify-between items-center gap-3">
+              <span className="text-[#6B7280]">Status</span>
+              <StatusBadge label={user.status || "Ativo"} variant="success" />
+            </div>
           </div>
+        </PortalCard>
 
-          {schedules.length > 0 && (
-            <div className="mt-6 flex justify-end">
-              <Link href="/portal/agendamentos" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-accent-dark transition-colors">
-                <span>Ver todos os meus agendamentos</span>
-                <ArrowRight className="h-4 w-4" />
+        <PortalCard
+          className="lg:col-span-2"
+          title="Próximos agendamentos"
+          description="Atendimentos jurídicos, de saúde e administrativos em andamento"
+          icon={<Clock className="h-4 w-4 text-[#1D4ED8]" />}
+          action={
+            schedules.length > 0 ? (
+              <Link
+                href="/portal/agendamentos"
+                className="text-xs font-medium text-[#1D4ED8] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Ver todos</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : undefined
+          }
+        >
+          {loading ? (
+            <PortalTableSkeleton rows={3} cols={3} />
+          ) : upcomingSchedules.length === 0 ? (
+            <div className="py-8 text-center text-sm text-[#6B7280] space-y-3">
+              <p>Nenhum agendamento pendente ou reservado no momento.</p>
+              <Link href="/portal/agendamentos" className={PRIMARY_BTN_CLS}>
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>Solicitar agendamento</span>
               </Link>
             </div>
+          ) : (
+            <div className="divide-y divide-[#F0F1F6]">
+              {upcomingSchedules.map((schedule) => (
+                <div
+                  key={schedule.id}
+                  className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row justify-between sm:items-center gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <StatusBadge
+                        label={schedule.type}
+                        variant="info"
+                        dot={false}
+                      />
+                    </div>
+                    <h3 className="font-medium text-sm text-[#111827]">
+                      {schedule.title}
+                    </h3>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
+                      {schedule.info || "Sem observações adicionais."}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                    <span className="text-xs text-[#374151] font-medium bg-[#FAFBFD] border border-[#E6E8F0] px-2.5 py-1 rounded-lg">
+                      {new Date(schedule.date).toLocaleDateString("pt-BR")} às{" "}
+                      {schedule.time}
+                    </span>
+                    <StatusBadge
+                      label={schedule.status}
+                      variant={getScheduleStatusVariant(schedule.status)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
-        </Card>
+        </PortalCard>
       </div>
 
-      {/* Mini Services Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link href="/portal/carteira" className="group block">
-          <Card className="p-5 hover:border-accent transition-all duration-300 hover:shadow flex items-start gap-4 bg-white">
-            <div className="p-3 bg-accent/10 text-accent-dark rounded-lg group-hover:bg-accent group-hover:text-primary transition-colors">
-              <CreditCard className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="font-serif font-bold text-base text-primary group-hover:text-accent-dark transition-colors">
-                Carteira Funcional
-              </h3>
-              <p className="text-xs text-text-secondary mt-1">
-                Visualize os dados de filiação, QR code de validação e imprima sua carteira digital.
-              </p>
-            </div>
-          </Card>
-        </Link>
+      {/* Quick Services List */}
+      <PortalCard
+        title="Serviços e acessos rápidos"
+        description="Explore os recursos disponíveis na sua área de associado"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+          <SettingsRowList>
+            <SettingsRow
+              icon={<CreditCard className="h-4 w-4 text-[#1D4ED8]" />}
+              title="Carteira funcional digital"
+              description="Visualize seus dados de filiação, QR Code de validação e versão para impressão."
+              href="/portal/carteira"
+            />
+            <SettingsRow
+              icon={<Calendar className="h-4 w-4 text-emerald-600" />}
+              title="Solicitações e agendamentos"
+              description="Agende assistência jurídica, fisioterapia, enfermaria, psicologia e atendimento."
+              href="/portal/agendamentos"
+            />
+          </SettingsRowList>
 
-        <Link href="/portal/agendamentos" className="group block">
-          <Card className="p-5 hover:border-accent transition-all duration-300 hover:shadow flex items-start gap-4 bg-white">
-            <div className="p-3 bg-accent/10 text-accent-dark rounded-lg group-hover:bg-accent group-hover:text-primary transition-colors">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="font-serif font-bold text-base text-primary group-hover:text-accent-dark transition-colors">
-                Solicitações
-              </h3>
-              <p className="text-xs text-text-secondary mt-1">
-                Agende serviços da associação como assistência jurídica, fisioterapia, enfermaria, psicologia e administrativo.
-              </p>
-            </div>
-          </Card>
-        </Link>
-
-        <Link href="/portal/perfil" className="group block">
-          <Card className="p-5 hover:border-accent transition-all duration-300 hover:shadow flex items-start gap-4 bg-white">
-            <div className="p-3 bg-accent/10 text-accent-dark rounded-lg group-hover:bg-accent group-hover:text-primary transition-colors">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="font-serif font-bold text-base text-primary group-hover:text-accent-dark transition-colors">
-                Atualização Cadastral
-              </h3>
-              <p className="text-xs text-text-secondary mt-1">
-                Altere sua foto de perfil, dados de contato, patente/cargo e órgão associado.
-              </p>
-            </div>
-          </Card>
-        </Link>
-      </div>
+          <SettingsRowList>
+            <SettingsRow
+              icon={<HeartHandshake className="h-4 w-4 text-rose-500" />}
+              title="Meus dependentes"
+              description="Cadastre cônjuge e filhos e acompanhe a validação documental."
+              href="/portal/dependentes"
+            />
+            <SettingsRow
+              icon={<User className="h-4 w-4 text-[#4B5563]" />}
+              title="Atualização cadastral e segurança"
+              description="Atualize foto, dados de contato, notificações Push e senha de acesso."
+              href="/portal/perfil"
+            />
+          </SettingsRowList>
+        </div>
+      </PortalCard>
     </div>
   );
 }

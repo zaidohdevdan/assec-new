@@ -505,3 +505,42 @@ input:-webkit-autofill:active {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ─── Portal / Dashboard Shell (Hostinger hPanel × ASSEC) ─── */
+.portal-shell {
+  --portal-bg: #F5F6FA;
+  --portal-surface: #FFFFFF;
+  --portal-surface-muted: #FAFBFD;
+  --portal-border: #E6E8F0;
+  --portal-border-subtle: #F0F1F6;
+  --portal-topbar: #071A2D;
+  --portal-accent: #1D4ED8;
+  --portal-accent-hover: #1E40AF;
+  --portal-accent-soft: #EFF4FF;
+  --portal-text: #111827;
+  --portal-text-secondary: #4B5563;
+  --portal-text-muted: #6B7280;
+
+  font-family: var(--font-sans);
+  background-color: var(--portal-bg);
+  color: var(--portal-text);
+}
+
+.portal-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.portal-shell ::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.25);
+  border-radius: 9999px;
+}
+
+.portal-shell ::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.45);
+}
+
+.portal-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}

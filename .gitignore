@@ -44,3 +44,11 @@ assec-new_relatorio_tecnico.pdf
 
 #pwa
 pwa-video-inicializacao.mp4
+
+
+# Prisma
+.temp_prisma/
+*.db
+
+# video
+*.mp4

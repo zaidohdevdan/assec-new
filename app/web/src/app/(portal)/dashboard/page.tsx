@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
 import { FileText, Mail, Heart, ArrowRight } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { AdminAnalyticsSection } from "@/components/analytics/AdminAnalyticsSection";
+import { PortalPageHeader, MetricSparkCard } from "@/components/portal/ui";
 
 interface MessageItem {
   id: string;
@@ -65,78 +65,77 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <div className="space-y-8 animate-none">
-      {/* Top Header */}
-      <div>
-        <h1 className="font-serif font-bold text-2xl sm:text-3xl text-primary">
-          Métricas de Visitas
-        </h1>
-        <p className="text-sm text-text-secondary mt-1">
-          Acompanhe o tráfego do portal (visitantes logados e públicos) e o resumo do acervo institucional.
-        </p>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Métricas de visitas"
+        description="Acompanhe o tráfego do portal (visitantes logados e públicos), funil de conversão e acervo institucional."
+        breadcrumbs={[
+          { label: "Portal", href: "/portal" },
+          { label: "Métricas de visitas" },
+        ]}
+        actions={
+          <Link
+            href="/portal/propostas"
+            className="inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg bg-white hover:bg-[#F5F6FA] text-[#111827] border border-[#D8DCE6] text-xs font-medium transition-colors"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span>Ver propostas & contatos</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#6B7280]" />
+          </Link>
+        }
+      />
+
+      {/* Inventory & Contact Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <MetricSparkCard
+          label="Avisos e notícias"
+          value={loading ? "..." : stats.notices}
+          subtitle="Publicações no acervo oficial"
+          icon={<FileText className="h-4 w-4 text-[#1D4ED8]" />}
+          sparkline={[
+            Math.max(0, stats.notices - 2),
+            Math.max(0, stats.notices - 1),
+            stats.notices,
+          ]}
+          sparkColor="#1D4ED8"
+          loading={loading}
+        />
+
+        <MetricSparkCard
+          label="Benefícios cadastrados"
+          value={loading ? "..." : stats.benefits}
+          subtitle="Convênios e parcerias registradas"
+          icon={<Heart className="h-4 w-4 text-rose-500" />}
+          sparkline={[
+            Math.max(0, stats.benefits - 1),
+            stats.benefits,
+            stats.benefits,
+          ]}
+          sparkColor="#F43F5E"
+          loading={loading}
+        />
+
+        <MetricSparkCard
+          label="Propostas & contatos"
+          value={loading ? "..." : stats.messages}
+          subtitle={
+            !loading && stats.unreadMessages > 0
+              ? `${stats.unreadMessages} mensagem(ns) aguardando leitura`
+              : "Mensagens recebidas pelo site"
+          }
+          badge={
+            !loading && stats.unreadMessages > 0
+              ? `${stats.unreadMessages} pendente(s)`
+              : undefined
+          }
+          badgeVariant="warning"
+          icon={<Mail className="h-4 w-4 text-amber-600" />}
+          href="/portal/propostas"
+          loading={loading}
+        />
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="flex items-center gap-4 p-6">
-          <div className="p-4 bg-primary text-accent rounded-lg">
-            <FileText className="h-6 w-6" />
-          </div>
-          <div>
-            <span className="text-2xl font-extrabold text-primary block">
-              {loading ? "..." : stats.notices}
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Avisos e Notícias
-            </span>
-          </div>
-        </Card>
-
-        <Card className="flex items-center gap-4 p-6">
-          <div className="p-4 bg-primary text-accent rounded-lg">
-            <Heart className="h-6 w-6" />
-          </div>
-          <div>
-            <span className="text-2xl font-extrabold text-primary block">
-              {loading ? "..." : stats.benefits}
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-              Benefícios Cadastrados
-            </span>
-          </div>
-        </Card>
-
-        <Link href="/portal/propostas" className="block group">
-          <Card className="flex items-center justify-between gap-4 p-6 h-full transition-colors group-hover:border-accent">
-            <div className="flex items-center gap-4">
-              <div className="p-4 bg-primary text-accent rounded-lg relative">
-                <Mail className="h-6 w-6" />
-                {!loading && stats.unreadMessages > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 h-5 min-w-5 px-1 bg-amber-500 text-primary rounded-full flex items-center justify-center text-[10px] font-extrabold">
-                    {stats.unreadMessages}
-                  </span>
-                )}
-              </div>
-              <div>
-                <span className="text-2xl font-extrabold text-primary block">
-                  {loading ? "..." : stats.messages}
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary block">
-                  Propostas & Contatos
-                </span>
-                {!loading && stats.unreadMessages > 0 && (
-                  <span className="text-[11px] font-bold text-amber-700">
-                    {stats.unreadMessages} pendente(s)
-                  </span>
-                )}
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-text-muted group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-          </Card>
-        </Link>
-      </div>
-
-      {/* Analytics Section (Visitas Logados vs Não Logados) */}
+      {/* Analytics Section */}
       <AdminAnalyticsSection />
     </div>
   );
