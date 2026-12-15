@@ -54,11 +54,20 @@ echo "✅ Containers ativos."
 # ============================================
 echo "📁 [1/4] Verificando permissão do volume /app/uploads (UID 1001:1001)..."
 if [ "$DRY_RUN" = "true" ]; then
-    echo "ℹ️ [dry-run] Executaria: docker exec -u root assec-backend-prod chown -R 1001:1001 /app/uploads"
+    echo "ℹ️ [dry-run] Executaria: docker exec -u root assec-backend-prod chown -R 1001:1001 /app/uploads e chmod 755/644 nas pastas públicas"
 else
-    docker exec -u root assec-backend-prod mkdir -p /app/uploads
-    docker exec -u root assec-backend-prod chown -R 1001:1001 /app/uploads
-    echo "✅ Permissão de escrita garantida em /app/uploads."
+    docker exec -u root assec-backend-prod sh -c '
+      mkdir -p /app/uploads &&
+      chown -R 1001:1001 /app/uploads &&
+      chmod 755 /app/uploads &&
+      for d in notices benefits avatars photos; do
+        if [ -d "/app/uploads/$d" ]; then
+          find "/app/uploads/$d" -type d -exec chmod 755 {} + &&
+          find "/app/uploads/$d" -type f -exec chmod 644 {} +;
+        fi;
+      done
+    '
+    echo "✅ Permissão de escrita (backend) e leitura pública (Nginx) garantidas em /app/uploads."
 fi
 
 # ============================================

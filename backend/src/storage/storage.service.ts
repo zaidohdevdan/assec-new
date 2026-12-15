@@ -164,8 +164,10 @@ export class StorageService {
       throw new BadRequestException('Caminho de arquivo inválido.');
     }
 
-    await fs.mkdir(categoryDir, { recursive: true, mode: 0o750 });
-    await fs.writeFile(targetPath, buffer, { mode: 0o640 });
+    await fs.mkdir(categoryDir, { recursive: true, mode: 0o755 });
+    await fs.chmod(categoryDir, 0o755);
+    await fs.writeFile(targetPath, buffer, { mode: 0o644 });
+    await fs.chmod(targetPath, 0o644);
 
     return {
       url: `/uploads/${category}/${filename}`,

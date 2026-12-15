@@ -56,7 +56,7 @@ describe('StorageService', () => {
     );
     const stat = await fs.stat(writtenPath);
     expect(stat.isFile()).toBe(true);
-    expect(stat.mode & 0o777).toBe(0o640);
+    expect(stat.mode & 0o777).toBe(0o644);
   });
 
   it('rejects SVG XSS payloads', async () => {
