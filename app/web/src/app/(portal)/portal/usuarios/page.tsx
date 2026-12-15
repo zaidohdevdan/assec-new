@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { User, PlusCircle, Search, Edit3, Trash2, X, AlertCircle, CheckCircle2, ShieldAlert, Camera } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType } from "@/lib/types";
-import { compressImage } from "@/lib/image";
+import { compressImage, uploadImageDataUrl } from "@/lib/image";
 
 // Form validation schema
 const userFormSchema = z
@@ -89,7 +89,8 @@ export default function UsuariosManagerPage() {
         quality: 0.75,
         format: "image/webp",
       });
-      setCardPhotoBase64(base64String);
+      const uploadedUrl = await uploadImageDataUrl(base64String, "photos");
+      setCardPhotoBase64(uploadedUrl);
     } catch (err) {
       console.error(err);
       setCardPhotoError((err as Error).message || "Erro ao processar imagem.");

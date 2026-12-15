@@ -9,8 +9,10 @@ import {
   UseGuards,
   ForbiddenException,
   Post,
+  Optional,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
+import { DependentsService } from '../dependents/dependents.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -20,7 +22,10 @@ import type { AuthenticatedRequest } from '../auth/auth.types';
 @Controller('users')
 @UseGuards(AuthGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    @Optional() private readonly dependentsService?: DependentsService,
+  ) {}
 
   @Put('me')
   async updateProfile(
@@ -48,7 +53,14 @@ export class UsersController {
   @Get('me/export')
   async exportMyData(@Request() req: AuthenticatedRequest) {
     const userId = req.user.sub;
-    return this.usersService.findById(userId);
+    const user = await this.usersService.findById(userId);
+    const dependents = this.dependentsService
+      ? await this.dependentsService.findMine(userId)
+      : [];
+    return {
+      ...user,
+      dependents,
+    };
   }
 
   @Delete('me')

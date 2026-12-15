@@ -3,6 +3,7 @@ import {
   ConflictException,
   BadRequestException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import {
   PrismaService,
@@ -16,10 +17,14 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '../auth/password-policy';
 import { evictAccountCache } from '../auth/account-cache';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private readonly storage?: StorageService,
+  ) {}
 
   async create(data: Prisma.UserCreateInput) {
     if (!isAcceptablePassword(data.password)) {
@@ -47,6 +52,21 @@ export class UsersService {
 
     if (existing) {
       throw new ConflictException('User with this email or CPF already exists');
+    }
+
+    if (sanitizedData.avatarUrl && this.storage) {
+      sanitizedData.avatarUrl =
+        (await this.storage.persistIfDataUrl(
+          sanitizedData.avatarUrl,
+          'avatars',
+        )) ?? null;
+    }
+    if (sanitizedData.photoUrl && this.storage) {
+      sanitizedData.photoUrl =
+        (await this.storage.persistIfDataUrl(
+          sanitizedData.photoUrl,
+          'photos',
+        )) ?? null;
     }
 
     const hashedPassword = await bcrypt.hash(sanitizedData.password, 10);
@@ -136,10 +156,18 @@ export class UsersService {
       updateData.specialty = data.specialty === '' ? null : data.specialty;
     }
     if (data.photoUrl !== undefined) {
-      updateData.photoUrl = data.photoUrl === '' ? null : data.photoUrl;
+      const normalizedPhoto = data.photoUrl === '' ? null : data.photoUrl;
+      updateData.photoUrl = this.storage
+        ? ((await this.storage.persistIfDataUrl(normalizedPhoto, 'photos')) ??
+          null)
+        : normalizedPhoto;
     }
     if (data.avatarUrl !== undefined) {
-      updateData.avatarUrl = data.avatarUrl === '' ? null : data.avatarUrl;
+      const normalizedAvatar = data.avatarUrl === '' ? null : data.avatarUrl;
+      updateData.avatarUrl = this.storage
+        ? ((await this.storage.persistIfDataUrl(normalizedAvatar, 'avatars')) ??
+          null)
+        : normalizedAvatar;
     }
 
     if (
@@ -196,10 +224,36 @@ export class UsersService {
       }
     }
 
+    const previousMedia =
+      this.storage &&
+      (data.avatarUrl !== undefined || data.photoUrl !== undefined)
+        ? await this.prisma.user.findUnique({
+            where: { id },
+            select: { avatarUrl: true, photoUrl: true },
+          })
+        : null;
+
     const updated = await this.prisma.user.update({
       where: { id },
       data: updateData,
     });
+
+    if (this.storage && previousMedia) {
+      if (
+        data.avatarUrl !== undefined &&
+        previousMedia.avatarUrl &&
+        previousMedia.avatarUrl !== updated.avatarUrl
+      ) {
+        await this.storage.deleteByUrl(previousMedia.avatarUrl);
+      }
+      if (
+        data.photoUrl !== undefined &&
+        previousMedia.photoUrl &&
+        previousMedia.photoUrl !== updated.photoUrl
+      ) {
+        await this.storage.deleteByUrl(previousMedia.photoUrl);
+      }
+    }
 
     evictAccountCache(id);
 
@@ -405,8 +459,23 @@ export class UsersService {
 
   async deleteUser(id: string) {
     evictAccountCache(id);
-    return this.prisma.user.delete({
+    const existing = this.storage
+      ? await this.prisma.user.findUnique({
+          where: { id },
+          select: { avatarUrl: true, photoUrl: true },
+        })
+      : null;
+
+    const deleted = await this.prisma.user.delete({
       where: { id },
     });
+
+    if (this.storage && existing) {
+      if (existing.avatarUrl)
+        await this.storage.deleteByUrl(existing.avatarUrl);
+      if (existing.photoUrl) await this.storage.deleteByUrl(existing.photoUrl);
+    }
+
+    return deleted;
   }
 }

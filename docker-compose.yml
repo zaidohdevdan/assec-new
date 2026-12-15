@@ -48,7 +48,10 @@ services:
       PORT: 3001
       NODE_ENV: production
       FRONTEND_URL: https://assecce.com.br
+      UPLOAD_DIR: /app/uploads
       NODE_OPTIONS: --max-old-space-size=600
+    volumes:
+      - uploads_prod_data:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -98,6 +101,7 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/ssl:/etc/letsencrypt:ro
       - certbot_www:/var/www/certbot:ro
+      - uploads_prod_data:/var/www/assec-uploads:ro
     depends_on:
       - frontend
       - backend
@@ -129,6 +133,7 @@ services:
 volumes:
   postgres_prod_data:
   certbot_www:
+  uploads_prod_data:
 
 networks:
   db-net:

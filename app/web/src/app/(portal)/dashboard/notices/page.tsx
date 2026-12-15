@@ -29,6 +29,7 @@ import {
   AlignLeft,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { uploadImageDataUrl } from "@/lib/image";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -301,11 +302,14 @@ export default function NoticesManagementPage() {
     e.target.value = "";
     try {
       const b64 = await normalizeImage(file);
-      setFCoverImage(b64);
+      const uploadedUrl = await uploadImageDataUrl(b64, "notices");
+      setFCoverImage(uploadedUrl);
       setFImageUrlInput("");
     } catch (err) {
       console.error("Falha ao processar imagem:", err);
-      setSubmitError("Não foi possível processar a imagem. Tente outro arquivo.");
+      setSubmitError(
+        (err as Error).message || "Não foi possível processar a imagem. Tente outro arquivo."
+      );
     }
   };
 

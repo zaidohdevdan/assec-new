@@ -112,3 +112,30 @@ export interface Notice {
 
 export type Article = Notice;
 
+export type DependentRelationship =
+  | "CONJUGE"
+  | "COMPANHEIRO"
+  | "FILHO"
+  | "FILHA"
+  | "ENTEADO"
+  | "PAI"
+  | "MAE"
+  | "OUTRO";
+
+export interface Dependent {
+  id: string;
+  userId: string;
+  name: string;
+  relationship: DependentRelationship;
+  birthDate: string;
+  cpf: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDependent {
+  name: string;
+  relationship: DependentRelationship;
+}
+

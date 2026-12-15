@@ -35,6 +35,8 @@ COPY --from=builder --chown=nestjs:nodejs /app/package*.json ./
 COPY --from=builder --chown=nestjs:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=nestjs:nodejs /app/prisma ./prisma
 
+RUN mkdir -p /app/uploads && chown -R nestjs:nodejs /app/uploads
+
 # Set environment variables
 USER nestjs
 

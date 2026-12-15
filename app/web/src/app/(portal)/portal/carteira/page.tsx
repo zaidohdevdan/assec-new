@@ -3,19 +3,52 @@
 import * as React from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Printer, CreditCard, ShieldCheck, HelpCircle } from "lucide-react";
+import { Printer, CreditCard, ShieldCheck, HelpCircle, Users } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { usePortalUser } from "../../PortalUserContext";
+import { apiFetch } from "@/lib/api";
+import type { Dependent, DependentRelationship } from "@/lib/types";
+
+const RELATIONSHIP_LABELS: Record<DependentRelationship, string> = {
+  CONJUGE: "Cônjuge",
+  COMPANHEIRO: "Companheiro(a)",
+  FILHO: "Filho",
+  FILHA: "Filha",
+  ENTEADO: "Enteado(a)",
+  PAI: "Pai",
+  MAE: "Mãe",
+  OUTRO: "Outro",
+};
 
 export default function CarteiraPage() {
   const { user } = usePortalUser();
   const [validationUrl, setValidationUrl] = React.useState("");
+  const [dependents, setDependents] = React.useState<Dependent[]>([]);
 
   React.useEffect(() => {
     if (typeof window !== "undefined" && user?.id) {
       setValidationUrl(`${window.location.origin}/validar-carteira?id=${user.id}`);
     }
+  }, [user?.id]);
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    apiFetch("/dependents/me")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: Dependent[]) => {
+        if (active && Array.isArray(data)) {
+          setDependents(data.filter((d) => d.active));
+        }
+      })
+      .catch(() => {
+        // optional display on virtual card page
+      });
+    return () => {
+      active = false;
+    };
   }, [user?.id]);
 
   if (!user) {
@@ -408,6 +441,46 @@ export default function CarteiraPage() {
                   <p className="text-xs">Certifique-se de que sua foto de perfil está cadastrada para que ela conste no documento oficial impresso.</p>
                 </div>
               </div>
+            </Card>
+
+            <Card className="p-6 bg-primary-light/5 border border-primary-light/10 text-left">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="font-serif font-bold text-base text-primary flex items-center gap-1.5">
+                  <Users className="h-4.5 w-4.5 text-accent-dark" />
+                  <span>Dependentes Cobertos ({dependents.length})</span>
+                </h3>
+                <Link
+                  href="/portal/dependentes"
+                  className="text-[11px] font-bold uppercase tracking-wider text-accent-dark hover:underline"
+                >
+                  Gerenciar
+                </Link>
+              </div>
+              {dependents.length === 0 ? (
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Nenhum dependente ativo vinculado.{" "}
+                  <Link href="/portal/dependentes" className="text-primary font-semibold underline">
+                    Cadastrar dependentes
+                  </Link>{" "}
+                  para estender seus benefícios.
+                </p>
+              ) : (
+                <ul className="space-y-2 text-xs">
+                  {dependents.map((dep) => (
+                    <li
+                      key={dep.id}
+                      className="flex items-center justify-between py-1.5 px-2.5 rounded bg-white border border-gray-200/70"
+                    >
+                      <span className="font-semibold text-primary truncate pr-2">
+                        {dep.name}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-accent-dark shrink-0">
+                        {RELATIONSHIP_LABELS[dep.relationship] ?? dep.relationship}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
 
             <Card className="p-6 bg-primary-light/5 border border-primary-light/10 text-left">

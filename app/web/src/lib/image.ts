@@ -1,3 +1,7 @@
+import { apiFetch } from "./api";
+
+export type UploadCategory = "notices" | "benefits" | "avatars" | "photos";
+
 export interface CompressImageOptions {
   maxWidth?: number;
   maxHeight?: number;
@@ -84,4 +88,39 @@ export function compressImage(
     };
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * Envia uma imagem em Base64 (Data URL) para o storage em disco do backend
+ * e retorna a URL pública `/uploads/<category>/<uuid>.<ext>`.
+ */
+export async function uploadImageDataUrl(
+  dataUrl: string,
+  category: UploadCategory
+): Promise<string> {
+  const res = await apiFetch("/storage/upload", {
+    method: "POST",
+    body: JSON.stringify({ category, dataUrl }),
+  });
+
+  if (!res.ok) {
+    let message = "Não foi possível enviar a imagem para o servidor.";
+    try {
+      const errBody = await res.json();
+      if (errBody?.message) {
+        message = Array.isArray(errBody.message)
+          ? errBody.message.join(", ")
+          : String(errBody.message);
+      }
+    } catch {
+      // ignore json parse errors
+    }
+    throw new Error(message);
+  }
+
+  const body = (await res.json()) as { url: string };
+  if (!body?.url) {
+    throw new Error("Resposta inválida do servidor ao salvar imagem.");
+  }
+  return body.url;
 }

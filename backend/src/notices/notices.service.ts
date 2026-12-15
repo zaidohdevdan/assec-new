@@ -1,12 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
 import { CreateNoticeDto, UpdateNoticeDto } from './notices.dto';
 
 @Injectable()
 export class NoticesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private readonly storage?: StorageService,
+  ) {}
 
   async create(dto: CreateNoticeDto) {
+    const coverImage =
+      dto.coverImage !== undefined && this.storage
+        ? await this.storage.persistIfDataUrl(dto.coverImage, 'notices')
+        : (dto.coverImage ?? null);
+
     return this.prisma.notice.create({
       data: {
         title: dto.title,
@@ -14,7 +23,7 @@ export class NoticesService {
         content: dto.content,
         type: dto.type ?? 'Institucional',
         tags: dto.tags ?? [],
-        coverImage: dto.coverImage ?? null,
+        coverImage: coverImage ?? null,
         active: dto.active ?? true,
       },
     });
@@ -59,8 +68,13 @@ export class NoticesService {
   }
 
   async update(id: string, dto: UpdateNoticeDto) {
-    await this.findOne(id);
-    return this.prisma.notice.update({
+    const existing = await this.findOne(id);
+    const nextCoverImage =
+      dto.coverImage !== undefined && this.storage
+        ? await this.storage.persistIfDataUrl(dto.coverImage, 'notices')
+        : dto.coverImage;
+
+    const updated = await this.prisma.notice.update({
       where: { id },
       data: {
         ...(dto.title !== undefined && { title: dto.title }),
@@ -68,14 +82,29 @@ export class NoticesService {
         ...(dto.content !== undefined && { content: dto.content }),
         ...(dto.type !== undefined && { type: dto.type }),
         ...(dto.tags !== undefined && { tags: dto.tags }),
-        ...(dto.coverImage !== undefined && { coverImage: dto.coverImage }),
+        ...(nextCoverImage !== undefined && { coverImage: nextCoverImage }),
         ...(dto.active !== undefined && { active: dto.active }),
       },
     });
+
+    if (
+      this.storage &&
+      existing.coverImage &&
+      nextCoverImage !== undefined &&
+      existing.coverImage !== updated.coverImage
+    ) {
+      await this.storage.deleteByUrl(existing.coverImage);
+    }
+
+    return updated;
   }
 
   async remove(id: string) {
-    await this.findOne(id);
-    return this.prisma.notice.delete({ where: { id } });
+    const existing = await this.findOne(id);
+    const deleted = await this.prisma.notice.delete({ where: { id } });
+    if (this.storage && existing.coverImage) {
+      await this.storage.deleteByUrl(existing.coverImage);
+    }
+    return deleted;
   }
 }

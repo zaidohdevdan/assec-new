@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { User, Camera, ShieldCheck, AlertCircle, Save, Loader2, Lock } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType } from "@/lib/types";
-import { compressImage } from "@/lib/image";
+import { compressImage, uploadImageDataUrl } from "@/lib/image";
 import { usePortalUser } from "../../PortalUserContext";
 
 const profileSchema = z.object({
@@ -115,7 +115,8 @@ export default function PerfilPage() {
         quality: 0.75,
         format: "image/webp",
       });
-      setPhotoBase64(base64String);
+      const uploadedUrl = await uploadImageDataUrl(base64String, "avatars");
+      setPhotoBase64(uploadedUrl);
     } catch (err) {
       console.error(err);
       setPhotoError((err as Error).message || "Erro ao processar imagem.");

@@ -56,6 +56,17 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  async rewrites() {
+    const internalUrl = process.env.INTERNAL_API_URL || "http://127.0.0.1:3001";
+    const backendBase = internalUrl.replace(/\/$/, "");
+    return [
+      {
+        source: "/uploads/:category/:filename",
+        destination: `${backendBase}/uploads/:category/:filename`,
+      },
+    ];
+  },
+
   async headers() {
     // Content-Security-Policy directives (including official VLibras widget domains)
     const cspDirectives = [

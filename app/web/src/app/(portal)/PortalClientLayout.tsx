@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { LayoutDashboard, Calendar, CreditCard, User, Users, LogOut, ArrowLeft, Loader2, Menu, X, Bell, Check, Shield, Terminal, FileText, Landmark, Heart, Video, Megaphone, TrendingUp, Mail } from "lucide-react";
+import { LayoutDashboard, Calendar, CreditCard, User, Users, HeartHandshake, LogOut, ArrowLeft, Loader2, Menu, X, Bell, Check, Shield, Terminal, FileText, Landmark, Heart, Video, Megaphone, TrendingUp, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { User as UserType, Notification } from "@/lib/types";
@@ -207,6 +207,7 @@ export default function PortalClientLayout({
       { label: "Métricas de Visitas", href: "/dashboard", icon: TrendingUp },
       { label: "Propostas & Contatos", href: "/portal/propostas", icon: Mail },
       { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+      { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
       { label: "Gerenciar Usuários", href: "/portal/usuarios", icon: Users },
       { label: "Fluxo Financeiro", href: "/portal/financas", icon: Landmark },
       { label: "Relatório de Demandas", href: "/portal/demandas", icon: FileText },
@@ -220,6 +221,7 @@ export default function PortalClientLayout({
         { label: "Métricas de Visitas", href: "/dashboard", icon: TrendingUp },
         { label: "Propostas & Contatos", href: "/portal/propostas", icon: Mail },
         { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+        { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
         { label: "Fluxo Financeiro", href: "/portal/financas", icon: Landmark },
         { label: "Relatório de Demandas", href: "/portal/demandas", icon: FileText },
         { label: "Notícias & Avisos", href: "/portal/noticias", icon: FileText },
@@ -231,6 +233,7 @@ export default function PortalClientLayout({
         ? [
           { label: "Visão Geral", href: "/portal", icon: LayoutDashboard },
           { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+          { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
           { label: "Fluxo Financeiro", href: "/portal/financas", icon: Landmark },
           { label: "Campanhas", href: "/campanhas", icon: Megaphone },
           { label: "Meu Perfil", href: "/portal/perfil", icon: User },
@@ -239,6 +242,7 @@ export default function PortalClientLayout({
           ? [
             { label: "Visão Geral", href: "/portal", icon: LayoutDashboard },
             { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+            { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
             { label: "Painel Administrativo", href: "/dashboard", icon: Shield },
             { label: "Avisos/Notícias", href: "/dashboard/notices", icon: FileText },
             { label: "Gerenciar Benefícios", href: "/dashboard/benefits", icon: Heart },
@@ -249,12 +253,14 @@ export default function PortalClientLayout({
             ? [
               { label: "Visão Geral", href: "/portal", icon: LayoutDashboard },
               { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+              { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
               { label: "Minha Agenda", href: "/portal/agenda", icon: Calendar },
               { label: "Meu Perfil", href: "/portal/perfil", icon: User },
             ]
             : [
               { label: "Visão Geral", href: "/portal", icon: LayoutDashboard },
               { label: "Carteira Virtual", href: "/portal/carteira", icon: CreditCard },
+              { label: "Meus Dependentes", href: "/portal/dependentes", icon: HeartHandshake },
               { label: "Meus Agendamentos", href: "/portal/agendamentos", icon: Calendar },
               { label: "Convênios & Benefícios", href: "/portal/beneficios", icon: Heart },
               { label: "Notícias & Avisos", href: "/portal/noticias", icon: FileText },

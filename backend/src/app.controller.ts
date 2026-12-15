@@ -1,5 +1,12 @@
-import { Controller, Get, Param, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { UsersService } from './users/users.service';
+import { DependentsService } from './dependents/dependents.service';
 
 /** `12345678901` -> `***.***.789-**` (shows only the 3 middle digits). */
 export function maskCpf(cpf: string | null): string | null {
@@ -17,7 +24,10 @@ export function maskRg(rg: string | null): string | null {
 
 @Controller()
 export class AppController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    @Optional() private readonly dependentsService?: DependentsService,
+  ) {}
 
   @Get()
   getHello(): string {
@@ -36,6 +46,9 @@ export class AppController {
     if (!user) {
       throw new NotFoundException('Associado não encontrado');
     }
+    const dependents = this.dependentsService
+      ? await this.dependentsService.findPublicByUserId(id)
+      : [];
     return {
       valid: true,
       name: user.name,
@@ -46,6 +59,7 @@ export class AppController {
       status: user.status,
       since: user.since,
       photoUrl: user.photoUrl,
+      dependents,
     };
   }
 }

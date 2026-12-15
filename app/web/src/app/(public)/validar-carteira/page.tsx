@@ -7,7 +7,19 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert, ShieldCheck, Loader2, Home, Calendar } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import type { DependentRelationship, PublicDependent } from "@/lib/types";
 import Link from "next/link";
+
+const RELATIONSHIP_LABELS: Record<DependentRelationship, string> = {
+  CONJUGE: "Cônjuge",
+  COMPANHEIRO: "Companheiro(a)",
+  FILHO: "Filho",
+  FILHA: "Filha",
+  ENTEADO: "Enteado(a)",
+  PAI: "Pai",
+  MAE: "Mãe",
+  OUTRO: "Outro",
+};
 
 interface ValidatedUser {
   valid: boolean;
@@ -19,6 +31,7 @@ interface ValidatedUser {
   status: string;
   since: string;
   photoUrl: string | null;
+  dependents?: PublicDependent[];
 }
 
 export default function ValidarCarteiraPage() {
@@ -203,6 +216,29 @@ export default function ValidarCarteiraPage() {
               <span className="font-semibold text-primary">ASSEC Ceará</span>
             </div>
           </div>
+
+          {result.dependents && result.dependents.length > 0 && (
+            <div className="pt-3 border-t border-gray-100 space-y-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">
+                Dependentes Autorizados ({result.dependents.length})
+              </h4>
+              <ul className="space-y-1.5 text-xs">
+                {result.dependents.map((dep, idx) => (
+                  <li
+                    key={`${dep.name}-${idx}`}
+                    className="flex items-center justify-between py-1.5 px-2.5 rounded bg-gray-50 border border-gray-200/70"
+                  >
+                    <span className="font-semibold text-primary truncate pr-2">
+                      {dep.name}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 shrink-0">
+                      {RELATIONSHIP_LABELS[dep.relationship] ?? dep.relationship}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="pt-2 text-center">
             <p className="text-[10px] text-text-muted leading-relaxed">

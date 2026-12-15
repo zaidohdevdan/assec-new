@@ -18,6 +18,8 @@ import { VideosModule } from './videos/videos.module';
 import { CampaignModule } from './campaign/campaign.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { SearchModule } from './search/search.module';
+import { StorageModule } from './storage/storage.module';
+import { DependentsModule } from './dependents/dependents.module';
 import { CsrfGuard } from './auth/csrf.guard';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 
@@ -25,6 +27,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    StorageModule,
     UsersModule,
     AuthModule,
     ContactModule,
@@ -39,6 +42,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
     CampaignModule,
     AnalyticsModule,
     SearchModule,
+    DependentsModule,
   ],
   controllers: [AppController],
   providers: [

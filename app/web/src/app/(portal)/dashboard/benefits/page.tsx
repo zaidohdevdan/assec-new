@@ -13,7 +13,7 @@ import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { Trash2, Plus, X, MapPin, Edit3, Heart, Shield, Key, ShieldCheck, Landmark, Info } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { compressImage } from "@/lib/image";
+import { compressImage, uploadImageDataUrl } from "@/lib/image";
 
 interface BenefitItem {
   id: string;
@@ -109,10 +109,14 @@ export default function BenefitsManagementPage() {
           quality: 0.82,
           format: "image/webp",
         });
-        setBase64Image(base64);
-        setValue("image", base64, { shouldValidate: true });
+        const uploadedUrl = await uploadImageDataUrl(base64, "benefits");
+        setBase64Image(uploadedUrl);
+        setValue("image", uploadedUrl, { shouldValidate: true });
       } catch (err) {
-        console.error("Erro ao comprimir imagem do benefício:", err);
+        console.error("Erro ao enviar imagem do benefício:", err);
+        setSubmitError(
+          (err as Error).message || "Erro ao enviar a imagem do benefício."
+        );
       }
     }
   };
