@@ -7,9 +7,28 @@ import * as z from "zod";
 import { Input } from "@/components/ui/input";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { toast } from "sonner";
-import { Calendar, PlusCircle, Clock, Trash2, AlertCircle, CheckCircle2, User, Loader2 } from "lucide-react";
+import {
+  Calendar,
+  PlusCircle,
+  Clock,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  User,
+  Loader2,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  UserX,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { ScheduleSlot } from "@/lib/types";
+import type { ScheduleSlot } from "@/lib/types";
+import {
+  formatDateString,
+  getFortalezaNowClient,
+  getScheduleStatusVariant,
+  isSlotPastClient,
+} from "@/lib/schedule-utils";
 import {
   PortalPageHeader,
   PortalCard,
@@ -17,30 +36,21 @@ import {
   StatusBadge,
   PortalTableSkeleton,
   PORTAL_PRIMARY_BTN,
+  PORTAL_SECONDARY_BTN,
   PORTAL_DANGER_BTN,
   PORTAL_INPUT_CLS,
   PORTAL_SELECT_CLS,
   PORTAL_LABEL_CLS,
-  type StatusBadgeVariant,
 } from "@/components/portal/ui";
 
-// Helper to format date string safely without timezone offsets
-const formatDateString = (dateStr: string) => {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return dateStr;
-};
-
-// Validation schema for creating slots in batch
 const slotBatchSchema = z.object({
   date: z.string().min(1, "Selecione a data das vagas"),
   times: z.string().min(1, "Insira pelo menos um horário"),
 });
 
 type SlotBatchFormData = z.infer<typeof slotBatchSchema>;
+
+const AGENDA_PAGE_SIZE = 10;
 
 export default function ProfessionalAgendaPage() {
   const { confirm, ConfirmDialogModal } = useConfirmDialog();
@@ -50,20 +60,46 @@ export default function ProfessionalAgendaPage() {
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [actionLoading, setActionLoading] = React.useState<string | null>(null);
 
-  // Filter states
   const [statusFilter, setStatusFilter] = React.useState<string>("Todos");
   const [dateFilter, setDateFilter] = React.useState<string>("");
+  const [searchTerm, setSearchTerm] = React.useState<string>("");
+  const [page, setPage] = React.useState(1);
   const [minDate, setMinDate] = React.useState<string | undefined>(undefined);
 
   React.useEffect(() => {
-    setMinDate(new Date().toLocaleDateString("sv-SE"));
+    setMinDate(getFortalezaNowClient().date);
   }, []);
 
-  const filteredSlots = slots.filter((slot) => {
-    const matchesStatus = statusFilter === "Todos" || slot.status === statusFilter;
-    const matchesDate = !dateFilter || slot.date === dateFilter;
-    return matchesStatus && matchesDate;
-  });
+  const filteredSlots = React.useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    return slots.filter((slot) => {
+      const matchesStatus =
+        statusFilter === "Todos" || slot.status === statusFilter;
+      const matchesDate = !dateFilter || slot.date === dateFilter;
+      const matchesSearch =
+        !query ||
+        (slot.schedule?.user?.name || "").toLowerCase().includes(query) ||
+        (slot.schedule?.user?.matricula || "").toLowerCase().includes(query) ||
+        (slot.schedule?.title || "").toLowerCase().includes(query) ||
+        (slot.schedule?.info || "").toLowerCase().includes(query);
+
+      return matchesStatus && matchesDate && matchesSearch;
+    });
+  }, [slots, statusFilter, dateFilter, searchTerm]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredSlots.length / AGENDA_PAGE_SIZE),
+  );
+  const safePage = Math.min(page, totalPages);
+  const paginatedSlots = filteredSlots.slice(
+    (safePage - 1) * AGENDA_PAGE_SIZE,
+    safePage * AGENDA_PAGE_SIZE,
+  );
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [statusFilter, dateFilter, searchTerm]);
 
   const {
     register,
@@ -78,7 +114,7 @@ export default function ProfessionalAgendaPage() {
     },
   });
 
-  const fetchSlots = async () => {
+  const fetchSlots = React.useCallback(async () => {
     try {
       const res = await apiFetch("/slots");
       if (res.ok) {
@@ -90,18 +126,17 @@ export default function ProfessionalAgendaPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   React.useEffect(() => {
-    fetchSlots();
-  }, []);
+    void fetchSlots();
+  }, [fetchSlots]);
 
   const onSubmit = async (data: SlotBatchFormData) => {
     setSubmitError(null);
     setSuccessMessage(null);
     setActionLoading("submitting");
 
-    // Parse comma-separated times
     const timeList = data.times
       .split(",")
       .map((t) => t.trim())
@@ -111,7 +146,9 @@ export default function ProfessionalAgendaPage() {
     const invalidTimes = timeList.filter((t) => !validTimeRegex.test(t));
 
     if (invalidTimes.length > 0) {
-      setSubmitError(`Os seguintes horários estão em formato inválido: ${invalidTimes.join(", ")}. Use o formato HH:MM separados por vírgula (ex: 08:00, 09:30, 11:00).`);
+      setSubmitError(
+        `Os seguintes horários estão em formato inválido: ${invalidTimes.join(", ")}. Use o formato HH:MM separados por vírgula (ex: 08:00, 09:30, 11:00).`,
+      );
       setActionLoading(null);
       return;
     }
@@ -128,16 +165,27 @@ export default function ProfessionalAgendaPage() {
       });
 
       if (res.ok) {
-        setSuccessMessage(`${slotsPayload.length} vaga(s) de atendimento criada(s) com sucesso!`);
+        const result = await res.json().catch(() => null);
+        const createdCount = result?.count ?? slotsPayload.length;
+        const skipped = result?.skippedDuplicates ?? 0;
+        setSuccessMessage(
+          skipped > 0
+            ? `${createdCount} vaga(s) criada(s) (${skipped} horário(s) duplicado(s) ignorado(s)).`
+            : `${createdCount} vaga(s) de atendimento criada(s) com sucesso!`,
+        );
         reset();
         await fetchSlots();
       } else {
-        const errData = await res.json();
-        setSubmitError(errData?.message ?? "Ocorreu um erro ao criar as vagas.");
+        const errData = await res.json().catch(() => ({}));
+        setSubmitError(
+          errData?.message ?? "Ocorreu um erro ao criar as vagas.",
+        );
       }
     } catch (err) {
       console.error("Error creating slots:", err);
-      setSubmitError("Erro de conexão. Verifique se o servidor do backend está ativo.");
+      setSubmitError(
+        "Erro de conexão. Verifique se o servidor do backend está ativo.",
+      );
     } finally {
       setActionLoading(null);
     }
@@ -160,12 +208,40 @@ export default function ProfessionalAgendaPage() {
     try {
       const res = await apiFetch(`/slots/${slot.id}`, { method: "DELETE" });
       if (res.ok) {
+        toast.success("Vaga revogada com sucesso.");
         await fetchSlots();
       } else {
-        toast.error("Erro ao revogar a vaga de atendimento.");
+        const errData = await res.json().catch(() => ({}));
+        toast.error(errData?.message ?? "Erro ao revogar a vaga de atendimento.");
       }
     } catch (err) {
       console.error("Error revoking slot:", err);
+      toast.error("Erro de conexão ao servidor.");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleMarkAttendance = async (
+    scheduleId: string,
+    status: "Realizado" | "Não compareceu",
+  ) => {
+    setActionLoading(`att-${scheduleId}`);
+    try {
+      const res = await apiFetch(`/schedules/${scheduleId}/attendance`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+
+      if (res.ok) {
+        toast.success(`Atendimento marcado como "${status}".`);
+        await fetchSlots();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        toast.error(errData?.message ?? "Erro ao registrar comparecimento.");
+      }
+    } catch (err) {
+      console.error("Error updating attendance:", err);
       toast.error("Erro de conexão ao servidor.");
     } finally {
       setActionLoading(null);
@@ -176,18 +252,11 @@ export default function ProfessionalAgendaPage() {
   const reservedCount = slots.filter((s) => s.status === "Reservado").length;
   const availableCount = slots.filter((s) => s.status === "Disponível").length;
 
-  const getSlotStatusVariant = (status: string): StatusBadgeVariant => {
-    if (status === "Reservado") return "success";
-    if (status === "Realizado") return "info";
-    if (status === "Expirado") return "neutral";
-    return "warning";
-  };
-
   return (
     <div className="space-y-6">
       <PortalPageHeader
         title="Minha agenda de atendimentos"
-        description="Crie vagas de atendimento em lote para o mês e gerencie os horários marcados pelos associados."
+        description="Crie vagas de atendimento em lote e gerencie os horários marcados pelos associados."
         breadcrumbs={[
           { label: "Portal", href: "/portal" },
           { label: "Minha agenda" },
@@ -219,7 +288,6 @@ export default function ProfessionalAgendaPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Slot Batch Creator Form */}
         <PortalCard
           className="lg:col-span-1 self-start"
           title="Disponibilizar vagas"
@@ -227,14 +295,20 @@ export default function ProfessionalAgendaPage() {
           icon={<PlusCircle className="h-4 w-4 text-[#1D4ED8]" />}
         >
           {submitError && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2" role="alert">
+            <div
+              className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs sm:text-sm text-rose-700 flex items-center gap-2"
+              role="alert"
+            >
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{submitError}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2" role="alert">
+            <div
+              className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-700 flex items-center gap-2"
+              role="alert"
+            >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{successMessage}</span>
             </div>
@@ -264,7 +338,9 @@ export default function ProfessionalAgendaPage() {
                 Separe os horários por vírgula no formato 24h (HH:MM).
               </span>
               {errors.times?.message && (
-                <span className="text-xs text-rose-600 font-medium mt-1 block">{errors.times.message}</span>
+                <span className="text-xs text-rose-600 font-medium mt-1 block">
+                  {errors.times.message}
+                </span>
               )}
             </div>
 
@@ -273,13 +349,14 @@ export default function ProfessionalAgendaPage() {
               disabled={actionLoading === "submitting"}
               className={`${PORTAL_PRIMARY_BTN} w-full`}
             >
-              {actionLoading === "submitting" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {actionLoading === "submitting" && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              )}
               <span>Criar horários</span>
             </button>
           </form>
         </PortalCard>
 
-        {/* Created Slots List */}
         <PortalCard
           className="lg:col-span-2"
           title="Grade de horários criados"
@@ -291,8 +368,25 @@ export default function ProfessionalAgendaPage() {
           ) : (
             <>
               {slots.length > 0 && (
-                <div className="flex flex-col sm:flex-row gap-3 pb-5 mb-5 border-b border-[#F0F1F6]">
-                  <div className="w-full sm:w-48">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-5 mb-5 border-b border-[#F0F1F6]">
+                  <div>
+                    <label htmlFor="agenda-search" className={PORTAL_LABEL_CLS}>
+                      Buscar associado / assunto
+                    </label>
+                    <div className="relative flex items-center">
+                      <Search className="absolute left-3 h-4 w-4 text-[#9CA3AF] pointer-events-none" />
+                      <input
+                        id="agenda-search"
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Nome, matrícula..."
+                        className={`${PORTAL_INPUT_CLS} pl-9`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
                     <label htmlFor="status-filter" className={PORTAL_LABEL_CLS}>
                       Filtrar por status
                     </label>
@@ -305,12 +399,13 @@ export default function ProfessionalAgendaPage() {
                       <option value="Todos">Todos os status</option>
                       <option value="Disponível">Disponível</option>
                       <option value="Reservado">Reservado</option>
+                      <option value="Realizado">Realizado</option>
+                      <option value="Não compareceu">Não compareceu</option>
                       <option value="Expirado">Expirado (Passado)</option>
-                      <option value="Realizado">Realizado (Concluído)</option>
                     </select>
                   </div>
 
-                  <div className="w-full sm:w-52">
+                  <div>
                     <label htmlFor="date-filter" className={PORTAL_LABEL_CLS}>
                       Filtrar por data
                     </label>
@@ -339,9 +434,12 @@ export default function ProfessionalAgendaPage() {
               {slots.length === 0 ? (
                 <div className="text-center py-12 text-[#6B7280] space-y-2.5">
                   <Clock className="h-9 w-9 text-[#D1D5DB] mx-auto" />
-                  <p className="font-semibold text-base text-[#111827]">Agenda vazia</p>
+                  <p className="font-semibold text-base text-[#111827]">
+                    Agenda vazia
+                  </p>
                   <p className="text-xs sm:text-sm max-w-sm mx-auto">
-                    Você ainda não disponibilizou nenhuma vaga de atendimento. Use o formulário ao lado para cadastrar.
+                    Você ainda não disponibilizou nenhuma vaga de atendimento.
+                    Use o formulário ao lado para cadastrar.
                   </p>
                 </div>
               ) : filteredSlots.length === 0 ? (
@@ -349,90 +447,185 @@ export default function ProfessionalAgendaPage() {
                   Nenhuma vaga corresponde aos filtros selecionados.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
-                        <th className="pb-3 pr-4">Data e hora</th>
-                        <th className="pb-3 px-4">Status</th>
-                        <th className="pb-3 px-4">Associado / informações</th>
-                        <th className="pb-3 pl-4 text-right">Ação</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F0F1F6]">
-                      {filteredSlots.map((slot) => {
-                        const isReserved = slot.status === "Reservado";
-                        const isRealizado = slot.status === "Realizado";
-                        const isExpirado = slot.status === "Expirado";
-                        const isPastOrFinished = isRealizado || isExpirado;
-                        const associate = slot.schedule?.user;
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E6E8F0] text-[#6B7280] font-medium">
+                          <th className="pb-3 pr-4">Data e hora</th>
+                          <th className="pb-3 px-4">Status</th>
+                          <th className="pb-3 px-4">Associado / informações</th>
+                          <th className="pb-3 pl-4 text-right">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F0F1F6]">
+                        {paginatedSlots.map((slot) => {
+                          const schedule = slot.schedule;
+                          const associate = schedule?.user;
+                          const isPast = isSlotPastClient(slot.date, slot.time);
+                          const isFinalized =
+                            slot.status === "Realizado" ||
+                            slot.status === "Não compareceu";
+                          const canRecordAttendance =
+                            Boolean(schedule) &&
+                            schedule?.status !== "Cancelado" &&
+                            !isFinalized;
+                          const canRevoke =
+                            !isFinalized && !(isPast && Boolean(schedule));
 
-                        return (
-                          <tr key={slot.id} className="text-[#111827] hover:bg-[#F8F9FC] transition-colors">
-                            <td className="py-3.5 pr-4 font-medium whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5">
-                                <Clock className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
-                                <span>
-                                  {formatDateString(slot.date)} às {slot.time}
+                          return (
+                            <tr
+                              key={slot.id}
+                              className="text-[#111827] hover:bg-[#F8F9FC] transition-colors"
+                            >
+                              <td className="py-3.5 pr-4 font-medium whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Clock className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
+                                  <span>
+                                    {formatDateString(slot.date)} às {slot.time}
+                                  </span>
                                 </span>
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <StatusBadge
-                                label={slot.status}
-                                variant={getSlotStatusVariant(slot.status)}
-                              />
-                            </td>
-                            <td className="py-3.5 px-4">
-                              {(isReserved || isRealizado) && associate ? (
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-1.5 font-semibold text-xs text-[#111827]">
-                                    <User className="h-3.5 w-3.5 text-[#1D4ED8] shrink-0" />
-                                    <span>{associate.name}</span>
-                                    {associate.matricula && (
-                                      <span className="text-[11px] text-[#6B7280] font-normal font-mono">
-                                        ({associate.matricula})
-                                      </span>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <StatusBadge
+                                  label={slot.status}
+                                  variant={getScheduleStatusVariant(slot.status)}
+                                />
+                              </td>
+                              <td className="py-3.5 px-4">
+                                {schedule && associate ? (
+                                  <div className="space-y-1">
+                                    <div className="flex items-center gap-1.5 font-semibold text-xs text-[#111827]">
+                                      <User className="h-3.5 w-3.5 text-[#1D4ED8] shrink-0" />
+                                      <span>{associate.name}</span>
+                                      {associate.matricula && (
+                                        <span className="text-[11px] text-[#6B7280] font-normal font-mono">
+                                          ({associate.matricula})
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-[#4B5563]">
+                                      <strong className="text-[#111827]">
+                                        Assunto:
+                                      </strong>{" "}
+                                      {schedule.title}
+                                    </p>
+                                    {schedule.info && (
+                                      <p className="text-[11px] text-[#6B7280] italic bg-[#FAFBFD] border border-[#E6E8F0] px-2 py-1 rounded-md">
+                                        &ldquo;{schedule.info}&rdquo;
+                                      </p>
                                     )}
                                   </div>
-                                  <p className="text-xs text-[#4B5563]">
-                                    <strong className="text-[#111827]">Assunto:</strong> {slot.schedule?.title}
-                                  </p>
-                                  {slot.schedule?.info && (
-                                    <p className="text-[11px] text-[#6B7280] italic bg-[#FAFBFD] border border-[#E6E8F0] px-2 py-1 rounded-md">
-                                      &ldquo;{slot.schedule?.info}&rdquo;
-                                    </p>
+                                ) : (
+                                  <span className="text-xs text-[#9CA3AF]">
+                                    -
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 pl-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  {canRecordAttendance && schedule && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleMarkAttendance(
+                                            schedule.id,
+                                            "Realizado",
+                                          )
+                                        }
+                                        disabled={
+                                          actionLoading === `att-${schedule.id}`
+                                        }
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium transition-colors"
+                                        title="Confirmar atendimento realizado"
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        <span>Realizado</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleMarkAttendance(
+                                            schedule.id,
+                                            "Não compareceu",
+                                          )
+                                        }
+                                        disabled={
+                                          actionLoading === `att-${schedule.id}`
+                                        }
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium transition-colors"
+                                        title="Registrar ausência do associado"
+                                      >
+                                        <UserX className="h-3.5 w-3.5" />
+                                        <span>Falta</span>
+                                      </button>
+                                    </>
+                                  )}
+
+                                  {canRevoke ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRevokeSlot(slot)}
+                                      disabled={actionLoading === slot.id}
+                                      className={PORTAL_DANGER_BTN}
+                                    >
+                                      {actionLoading === slot.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      ) : (
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      )}
+                                      <span>Revogar</span>
+                                    </button>
+                                  ) : (
+                                    !canRecordAttendance && (
+                                      <span className="text-xs text-[#9CA3AF] italic pr-2">
+                                        Encerrado
+                                      </span>
+                                    )
                                   )}
                                 </div>
-                              ) : (
-                                <span className="text-xs text-[#9CA3AF]">-</span>
-                              )}
-                            </td>
-                            <td className="py-3.5 pl-4 text-right">
-                              {isPastOrFinished ? (
-                                <span className="text-xs text-[#9CA3AF] italic pr-2">Encerrado</span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRevokeSlot(slot)}
-                                  disabled={actionLoading === slot.id}
-                                  className={PORTAL_DANGER_BTN}
-                                >
-                                  {actionLoading === slot.id ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  ) : (
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  )}
-                                  <span>Revogar</span>
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {totalPages > 1 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-4 border-t border-[#F0F1F6] text-xs text-[#6B7280]">
+                      <span>
+                        Página{" "}
+                        <strong className="text-[#111827]">{safePage}</strong>{" "}
+                        de{" "}
+                        <strong className="text-[#111827]">{totalPages}</strong>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          className={`${PORTAL_SECONDARY_BTN} px-3 py-1.5 text-xs disabled:opacity-40`}
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                          <span>Anterior</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() =>
+                            setPage((p) => Math.min(totalPages, p + 1))
+                          }
+                          className={`${PORTAL_SECONDARY_BTN} px-3 py-1.5 text-xs disabled:opacity-40`}
+                        >
+                          <span>Próxima</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}

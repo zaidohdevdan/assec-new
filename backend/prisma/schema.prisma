@@ -87,19 +87,27 @@ model ScheduleSlot {
 }
 
 model Schedule {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  slotId    String?  @unique
-  slot      ScheduleSlot? @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  type      String
-  title     String
-  date      String
-  time      String
-  info      String?
-  status    String   @default("Agendado")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                String        @id @default(uuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id])
+  slotId            String?       @unique
+  slot              ScheduleSlot? @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  professionalId    String?
+  professionalName  String?
+  professionalEmail String?
+  type              String
+  title             String
+  date              String
+  time              String
+  info              String?
+  status            String        @default("Agendado")
+  cancelledBy       String?
+  cancelledAt       DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId, date])
+  @@index([status])
 }
 
 model Benefit {

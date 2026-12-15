@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { User as UserType, ScheduleSlot, FinancialStats } from "@/lib/types";
+import { formatDateString, getScheduleStatusVariant } from "@/lib/schedule-utils";
 import { AdminAnalyticsSection } from "@/components/analytics/AdminAnalyticsSection";
 import { usePortalUser } from "../PortalUserContext";
 import {
@@ -80,20 +81,6 @@ function getRoleBadgeVariant(role: string): StatusBadgeVariant {
     default:
       return "neutral";
   }
-}
-
-function getScheduleStatusVariant(status: string): StatusBadgeVariant {
-  if (
-    status === "Confirmado" ||
-    status === "Concluído" ||
-    status === "Agendado"
-  ) {
-    return "success";
-  }
-  if (status === "Cancelado") {
-    return "danger";
-  }
-  return "warning";
 }
 
 interface MonthlyCashFlowChartProps {
@@ -1071,7 +1058,7 @@ export default function PortalPage() {
                         <span>{sched.type}</span>
                         <span>•</span>
                         <span>
-                          {sched.date} às {sched.time}
+                          {formatDateString(sched.date)} às {sched.time}
                         </span>
                       </div>
                     </div>
@@ -1226,8 +1213,7 @@ export default function PortalPage() {
 
                     <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
                       <span className="text-xs text-[#374151] font-medium bg-[#FAFBFD] border border-[#E6E8F0] px-3 py-1.5 rounded-lg">
-                        {new Date(slot.date).toLocaleDateString("pt-BR")} às{" "}
-                        {slot.time}
+                        {formatDateString(slot.date)} às {slot.time}
                       </span>
                       <StatusBadge label="Confirmado" variant="success" />
                     </div>
@@ -1243,7 +1229,7 @@ export default function PortalPage() {
 
   // --- Associate (USER) Dashboard Render ---
   const upcomingSchedules = schedules
-    .filter((s) => s.status !== "Cancelado" && s.status !== "Concluído")
+    .filter((s) => s.status === "Agendado" || s.status === "Confirmado")
     .slice(0, 3);
 
   return (
@@ -1410,8 +1396,7 @@ export default function PortalPage() {
 
                   <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                     <span className="text-xs text-[#374151] font-medium bg-[#FAFBFD] border border-[#E6E8F0] px-2.5 py-1 rounded-lg">
-                      {new Date(schedule.date).toLocaleDateString("pt-BR")} às{" "}
-                      {schedule.time}
+                      {formatDateString(schedule.date)} às {schedule.time}
                     </span>
                     <StatusBadge
                       label={schedule.status}
