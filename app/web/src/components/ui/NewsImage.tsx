@@ -29,13 +29,19 @@ interface NewsImageProps extends Omit<ImageProps, "sizes" | "quality" | "placeho
  * - `thumbnail` — Small thumbnails (sidebar, related articles)
  */
 const NewsImage = React.forwardRef<HTMLImageElement, NewsImageProps>(
-  ({ variant = "card", className, priority, alt, ...props }, ref) => {
+  ({ variant = "card", className, priority, unoptimized, alt, ...props }, ref) => {
+    const bypassOptimizer =
+      unoptimized ??
+      (typeof props.src === "string" &&
+        (props.src.startsWith("/uploads/") || props.src.startsWith("data:")));
+
     return (
       <Image
         ref={ref}
         sizes={variantSizes[variant]}
         quality={85}
         loading={priority ? "eager" : "lazy"}
+        unoptimized={bypassOptimizer}
         className={cn("object-cover", className)}
         priority={priority}
         alt={alt}

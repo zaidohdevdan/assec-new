@@ -57,7 +57,9 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
-    const internalUrl = process.env.INTERNAL_API_URL || "http://127.0.0.1:3001";
+    const internalUrl =
+      process.env.INTERNAL_API_URL ||
+      (isProd ? "http://backend:3001" : "http://127.0.0.1:3001");
     const backendBase = internalUrl.replace(/\/$/, "");
     return [
       {

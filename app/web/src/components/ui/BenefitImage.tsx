@@ -48,6 +48,7 @@ export function BenefitImage({
   imageClassName,
 }: BenefitImageProps) {
   const isInlineOrExternal =
+    src.startsWith("/uploads/") ||
     src.startsWith("data:") ||
     src.startsWith("blob:") ||
     (src.startsWith("http") && !src.includes("assecce.com.br"));

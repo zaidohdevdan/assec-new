@@ -282,6 +282,10 @@ export default async function NoticiaDetailPage({
             alt={article.title}
             fill
             sizes="(max-width: 1024px) 100vw, 800px"
+            unoptimized={
+              article.coverImage.startsWith("/uploads/") ||
+              article.coverImage.startsWith("data:")
+            }
             className="object-cover"
             quality={85}
             priority
